@@ -1,0 +1,307 @@
+package com.thanhfaith.healthify;
+
+import android.content.Context;
+import android.content.Intent;
+import android.net.ConnectivityManager;
+import android.os.Bundle;
+import android.util.Patterns;
+import android.view.View;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.TextView;
+
+import androidx.activity.ComponentActivity;
+import androidx.activity.EdgeToEdge;
+import androidx.activity.OnBackPressedCallback;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.lifecycle.ViewModel;
+import androidx.lifecycle.ViewModelProvider;
+
+import com.google.android.gms.tasks.Task;
+import com.google.firebase.auth.AuthResult;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
+
+public class MainActivity extends ComponentActivity {
+    private FirebaseAuth auth;
+    private AuthRequest request;
+    private boolean registration;
+    private String shownUid;
+    private String restoredJournalUid;
+    private String restoredHistoryDay;
+    private JournalScreen journal;
+    private OnBackPressedCallback registrationBack;
+
+    private EditText email;
+    private EditText password;
+    private EditText confirmPassword;
+    private Button submit;
+    private Button switchForm;
+    private TextView authStatus;
+
+    private final FirebaseAuth.AuthStateListener authListener = session ->
+            renderSession(session.getCurrentUser());
+
+    private final ActivityResultLauncher<Intent> camera = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(), result -> {
+                Intent data = result.getData();
+                if (result.getResultCode() != RESULT_OK || journal == null || data == null) {
+                    return;
+                }
+                String uid = data.getStringExtra(MealCameraActivity.UID);
+                String day = data.getStringExtra(MealCameraActivity.DAY);
+                if (!shownUid.equals(uid) || !hasSession(uid) || day == null) {
+                    return;
+                }
+                String name = data.getStringExtra(MealCameraActivity.NAME);
+                JournalDatabase.Meal estimate = null;
+                if (name != null) {
+                    estimate = new JournalDatabase.Meal();
+                    estimate.name = name;
+                    estimate.portion = data.getStringExtra(MealCameraActivity.PORTION);
+                    estimate.calories = data.getIntExtra(MealCameraActivity.CALORIES, 0);
+                }
+                journal.editMeal(estimate, day, estimate != null);
+            });
+
+    public static final class AuthRequest extends ViewModel {
+        Task<AuthResult> pending;
+    }
+
+    @Override
+    protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        EdgeToEdge.enable(this);
+        auth = AccountAuth.configuredInstance(this);
+        request = new ViewModelProvider(this).get(AuthRequest.class);
+        registration = state != null && state.getBoolean("registration");
+        if (state != null) {
+            restoredJournalUid = state.getString("journalUid");
+            restoredHistoryDay = state.getString("historyDay");
+        }
+        registrationBack = new OnBackPressedCallback(false) {
+            @Override
+            public void handleOnBackPressed() {
+                if (request.pending == null) {
+                    showAuth(false);
+                }
+            }
+        };
+        getOnBackPressedDispatcher().addCallback(this, registrationBack);
+        renderSession(auth == null ? null : auth.getCurrentUser());
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        if (auth != null) {
+            auth.addAuthStateListener(authListener);
+        }
+        if (request.pending != null) {
+            observe(request.pending);
+        }
+        if (journal != null) {
+            journal.refresh();
+        }
+    }
+
+    @Override
+    protected void onStop() {
+        if (auth != null) {
+            auth.removeAuthStateListener(authListener);
+        }
+        super.onStop();
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle state) {
+        state.putBoolean("registration", registration);
+        if (journal != null) {
+            state.putString("journalUid", shownUid);
+            state.putString("historyDay", journal.historyDay());
+        }
+        super.onSaveInstanceState(state);
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (journal != null) {
+            journal.close();
+        }
+        super.onDestroy();
+    }
+
+    boolean hasSession(String uid) {
+        FirebaseUser user = auth == null ? null : auth.getCurrentUser();
+        return user != null && uid.equals(user.getUid());
+    }
+
+    static void applyInsets(View screen) {
+        ViewCompat.setOnApplyWindowInsetsListener(screen, (view, windowInsets) -> {
+            Insets insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars()
+                    | WindowInsetsCompat.Type.displayCutout() | WindowInsetsCompat.Type.ime());
+            view.setPadding(insets.left, insets.top, insets.right, insets.bottom);
+            return windowInsets;
+        });
+        ViewCompat.requestApplyInsets(screen);
+    }
+
+    private void renderSession(FirebaseUser user) {
+        if (user == null) {
+            if (email == null || shownUid != null) {
+                showAuth(shownUid == null && registration);
+            }
+        } else if (!user.getUid().equals(shownUid)) {
+            showToday(user);
+        }
+    }
+
+    private void showAuth(boolean createAccount) {
+        if (journal != null) {
+            journal.close();
+            journal = null;
+        }
+        shownUid = null;
+        registration = createAccount;
+        registrationBack.setEnabled(createAccount);
+        setContentView(R.layout.activity_auth);
+        applyInsets(findViewById(R.id.screen));
+
+        email = findViewById(R.id.email);
+        password = findViewById(R.id.password);
+        confirmPassword = findViewById(R.id.confirm_password);
+        submit = findViewById(R.id.auth_submit);
+        switchForm = findViewById(R.id.auth_switch);
+        authStatus = findViewById(R.id.auth_status);
+
+        int action = createAccount ? R.string.register : R.string.login;
+        ((TextView) findViewById(R.id.auth_title)).setText(action);
+        findViewById(R.id.confirmation).setVisibility(createAccount ? View.VISIBLE : View.GONE);
+        password.setImeOptions(createAccount ? EditorInfo.IME_ACTION_NEXT : EditorInfo.IME_ACTION_DONE);
+        if (android.os.Build.VERSION.SDK_INT >= 26) {
+            password.setAutofillHints(createAccount ? "newPassword" : View.AUTOFILL_HINT_PASSWORD);
+        }
+
+        switchForm.setText(createAccount ? R.string.open_login : R.string.open_registration);
+        switchForm.setOnClickListener(view -> showAuth(!createAccount));
+        submit.setOnClickListener(view -> submit());
+        EditText lastField = createAccount ? confirmPassword : password;
+        lastField.setOnEditorActionListener((view, actionId, event) -> {
+            if (actionId != EditorInfo.IME_ACTION_DONE) {
+                return false;
+            }
+            if (submit.isEnabled()) {
+                submit();
+            }
+            return true;
+        });
+        setPending(request.pending != null);
+        if (auth == null) {
+            showError(R.string.auth_setup_required);
+        }
+    }
+
+    private void submit() {
+        if (auth == null || request.pending != null) {
+            return;
+        }
+        authStatus.setVisibility(View.GONE);
+        String address = email.getText().toString().trim();
+        String secret = password.getText().toString();
+        if (address.isEmpty() || !Patterns.EMAIL_ADDRESS.matcher(address).matches()) {
+            fieldError(email, address.isEmpty() ? R.string.email_required : R.string.email_invalid);
+            return;
+        }
+        if (secret.isEmpty() || (registration && secret.length() < 6)) {
+            fieldError(password, secret.isEmpty() ? R.string.password_required : R.string.password_short);
+            return;
+        }
+        if (registration && !secret.contentEquals(confirmPassword.getText())) {
+            fieldError(confirmPassword, confirmPassword.length() == 0
+                    ? R.string.confirmation_required : R.string.password_mismatch);
+            return;
+        }
+        ConnectivityManager connectivity = getSystemService(ConnectivityManager.class);
+        if (connectivity.getActiveNetwork() == null) {
+            showError(R.string.auth_network_error);
+            return;
+        }
+        InputMethodManager keyboard = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+        keyboard.hideSoftInputFromWindow(email.getWindowToken(), 0);
+        request.pending = AccountAuth.submit(auth, registration, address, secret);
+        setPending(true);
+        observe(request.pending);
+    }
+
+    private void observe(Task<AuthResult> task) {
+        task.addOnCompleteListener(this, completed -> {
+            if (request.pending != completed) {
+                return;
+            }
+            request.pending = null;
+            renderSession(auth.getCurrentUser());
+            if (shownUid == null) {
+                setPending(false);
+                if (!completed.isSuccessful()) {
+                    showError(AccountAuth.errorMessage(completed.getException()));
+                }
+            }
+        });
+    }
+
+    private void setPending(boolean pending) {
+        email.setEnabled(!pending);
+        password.setEnabled(!pending);
+        confirmPassword.setEnabled(!pending);
+        submit.setEnabled(auth != null && !pending);
+        switchForm.setEnabled(!pending);
+        submit.setText(pending ? R.string.auth_pending
+                : registration ? R.string.register : R.string.login);
+    }
+
+    private void fieldError(EditText field, int message) {
+        field.requestFocus();
+        field.setError(getString(message));
+    }
+
+    private void showError(int message) {
+        authStatus.setText(message);
+        authStatus.setVisibility(View.VISIBLE);
+    }
+
+    private void showToday(FirebaseUser user) {
+        if (journal != null) {
+            journal.close();
+        }
+        shownUid = user.getUid();
+        registration = false;
+        registrationBack.setEnabled(false);
+        email = null;
+        password = null;
+        confirmPassword = null;
+        submit = null;
+        switchForm = null;
+        authStatus = null;
+        setContentView(R.layout.activity_today);
+        applyInsets(findViewById(R.id.screen));
+        journal = new JournalScreen(this, shownUid,
+                shownUid.equals(restoredJournalUid) ? restoredHistoryDay : null);
+        restoredJournalUid = null;
+        restoredHistoryDay = null;
+        journal.refresh();
+        findViewById(R.id.open_camera).setOnClickListener(view -> camera.launch(
+                new Intent(this, MealCameraActivity.class)
+                        .putExtra(MealCameraActivity.UID, shownUid)
+                        .putExtra(MealCameraActivity.DAY, journal.day())));
+        findViewById(R.id.logout).setOnClickListener(view -> {
+            auth.signOut();
+            renderSession(null);
+        });
+    }
+}

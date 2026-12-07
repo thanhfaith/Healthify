@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="canvas">#F5F7F1</color>
+    <color name="ink">#142A22</color>
+    <color name="muted">#53665C</color>
+    <color name="primary">#205C49</color>
+    <color name="border">#BAC9BF</color>
+    <color name="error">#A12A31</color>
+</resources>

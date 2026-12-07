@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/screen"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:focusableInTouchMode="true"
+        android:gravity="center_vertical"
+        android:orientation="vertical"
+        android:paddingStart="28dp"
+        android:paddingTop="24dp"
+        android:paddingEnd="28dp"
+        android:paddingBottom="24dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/app_name"
+            android:textColor="@color/primary"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/auth_title"
+            style="@style/HealthifyTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:layout_marginBottom="8dp"
+            android:text="@string/login" />
+
+        <TextView
+            style="@style/HealthifyLabel"
+            android:labelFor="@id/email"
+            android:text="@string/email" />
+        <EditText
+            android:id="@+id/email"
+            style="@style/HealthifyInput"
+            android:autofillHints="emailAddress"
+            android:inputType="textEmailAddress"
+            android:imeOptions="actionNext"
+            android:saveEnabled="false" />
+
+        <TextView
+            style="@style/HealthifyLabel"
+            android:labelFor="@id/password"
+            android:text="@string/password" />
+        <EditText
+            android:id="@+id/password"
+            style="@style/HealthifyInput"
+            android:autofillHints="password"
+            android:inputType="textPassword"
+            android:saveEnabled="false" />
+
+        <LinearLayout
+            android:id="@+id/confirmation"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+            <TextView
+                style="@style/HealthifyLabel"
+                android:labelFor="@id/confirm_password"
+                android:text="@string/confirm_password" />
+            <EditText
+                android:id="@+id/confirm_password"
+                style="@style/HealthifyInput"
+                android:importantForAutofill="no"
+                android:inputType="textPassword"
+                android:imeOptions="actionDone"
+                android:saveEnabled="false" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/auth_status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:accessibilityLiveRegion="polite"
+            android:textColor="@color/error"
+            android:visibility="gone" />
+
+        <Button
+            android:id="@+id/auth_submit"
+            style="@style/HealthifyButton"
+            android:layout_marginTop="24dp"
+            android:text="@string/login" />
+
+        <Button
+            android:id="@+id/auth_switch"
+            style="@style/HealthifyTextButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/open_registration" />
+    </LinearLayout>
+</ScrollView>
