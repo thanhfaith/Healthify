@@ -315,6 +315,12 @@ public class MainActivity extends ComponentActivity {
                         .putExtra(MealCameraActivity.DAY, journal.day())));
         findViewById(R.id.open_settings).setOnClickListener(view -> openSettings(false));
         findViewById(R.id.set_goal).setOnClickListener(view -> openSettings(true));
+        findViewById(R.id.open_weight).setOnClickListener(view -> {
+            if (hasSession(shownUid)) {
+                startActivity(new Intent(this, WeightActivity.class)
+                        .putExtra(WeightActivity.UID, shownUid));
+            }
+        });
     }
 
     private void openSettings(boolean openGoal) {

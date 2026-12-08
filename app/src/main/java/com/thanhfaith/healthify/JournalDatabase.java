@@ -23,7 +23,8 @@ import java.util.concurrent.Executors;
 
 @Database(entities = {JournalDatabase.Meal.class, JournalDatabase.Goal.class,
         JournalDatabase.WaterPreference.class, JournalDatabase.WaterEntry.class,
-        JournalDatabase.Workout.class}, version = 4, exportSchema = false)
+        JournalDatabase.Workout.class, JournalDatabase.WeightEntry.class,
+        JournalDatabase.WeightGoal.class}, version = 5, exportSchema = false)
 public abstract class JournalDatabase extends RoomDatabase {
     static final ExecutorService IO = Executors.newSingleThreadExecutor();
     private static final Migration MIGRATION_1_2 = new Migration(1, 2) {
@@ -53,13 +54,25 @@ public abstract class JournalDatabase extends RoomDatabase {
             database.execSQL("CREATE INDEX index_workouts_uid_day ON workouts (uid, day)");
         }
     };
+    private static final Migration MIGRATION_4_5 = new Migration(4, 5) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase database) {
+            database.execSQL("CREATE TABLE weight_entries "
+                    + "(id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, uid TEXT NOT NULL, "
+                    + "measuredAt INTEGER NOT NULL, grams INTEGER NOT NULL)");
+            database.execSQL("CREATE INDEX index_weight_entries_uid_measuredAt "
+                    + "ON weight_entries (uid, measuredAt)");
+            database.execSQL("CREATE TABLE weight_goals "
+                    + "(uid TEXT NOT NULL PRIMARY KEY, grams INTEGER NOT NULL)");
+        }
+    };
     private static JournalDatabase instance;
 
     static synchronized JournalDatabase open(Context context) {
         if (instance == null) {
             instance = Room.databaseBuilder(context.getApplicationContext(),
                             JournalDatabase.class, "healthify.db")
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                     .build();
         }
         return instance;
@@ -68,6 +81,7 @@ public abstract class JournalDatabase extends RoomDatabase {
     abstract JournalDao journal();
     abstract WaterDao water();
     abstract WorkoutDao workouts();
+    abstract WeightDao weight();
 
     @Entity(tableName = "meals", indices = @Index({"uid", "day"}))
     public static class Meal {
@@ -110,6 +124,47 @@ public abstract class JournalDatabase extends RoomDatabase {
         public int minutes;
         public int meters;
         public int calories;
+    }
+
+    @Entity(tableName = "weight_entries", indices = @Index({"uid", "measuredAt"}))
+    public static class WeightEntry {
+        @PrimaryKey(autoGenerate = true) public long id;
+        @NonNull public String uid = "";
+        public long measuredAt;
+        public int grams;
+    }
+
+    @Entity(tableName = "weight_goals")
+    public static class WeightGoal {
+        @PrimaryKey @NonNull public String uid = "";
+        public int grams;
+    }
+
+    @Dao
+    public interface WeightDao {
+        @Query("SELECT * FROM weight_entries WHERE uid = :uid "
+                + "ORDER BY measuredAt DESC, id DESC LIMIT 1")
+        WeightEntry latest(String uid);
+
+        @Query("SELECT * FROM weight_entries WHERE uid = :uid AND measuredAt >= :start "
+                + "ORDER BY measuredAt DESC, id DESC")
+        List<WeightEntry> entries(String uid, long start);
+
+        @Query("SELECT grams FROM weight_goals WHERE uid = :uid")
+        Integer goal(String uid);
+
+        @Upsert
+        void saveGoal(WeightGoal goal);
+
+        @Insert
+        void insert(WeightEntry entry);
+
+        @Query("UPDATE weight_entries SET grams = :grams, measuredAt = :measuredAt "
+                + "WHERE uid = :uid AND id = :id")
+        void edit(String uid, long id, int grams, long measuredAt);
+
+        @Query("DELETE FROM weight_entries WHERE uid = :uid AND id = :id")
+        void delete(String uid, long id);
     }
 
     @Dao
