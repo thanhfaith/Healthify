@@ -1,20 +1,24 @@
 package com.thanhfaith.healthify;
 
 import android.Manifest;
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
-import android.graphics.Matrix;
+import android.net.Uri;
 import android.os.Bundle;
-import android.util.Base64;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.util.Size;
 import android.view.View;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.activity.ComponentActivity;
 import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.PickVisualMediaRequest;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.camera.core.CameraSelector;
@@ -27,38 +31,57 @@ import androidx.camera.core.resolutionselector.ResolutionStrategy;
 import androidx.camera.lifecycle.ProcessCameraProvider;
 import androidx.camera.view.PreviewView;
 import androidx.core.content.ContextCompat;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.google.firebase.auth.FirebaseAuth;
-import com.google.firebase.auth.FirebaseUser;
-import com.google.firebase.functions.FirebaseFunctions;
 import com.google.firebase.functions.FirebaseFunctionsException;
+import com.thanhfaith.healthify.JournalDatabase.Dish;
 
-import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.util.Collections;
-import java.util.Map;
+import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.TimeUnit;
 
 public class MealCameraActivity extends ComponentActivity {
     static final String UID = "uid";
     static final String DAY = "day";
-    static final String NAME = "name";
-    static final String PORTION = "portion";
-    static final String CALORIES = "calories";
-    private static final int MAX_EDGE = 1024;
-    private static final int MAX_IMAGE_BYTES = 1024 * 1024;
+    static final String SOURCE = "source";
     private static final ExecutorService IMAGE_IO = Executors.newSingleThreadExecutor();
+
+    enum Source {
+        CAMERA(R.string.open_camera),
+        GALLERY(R.string.analysis_pick_photo),
+        TEXT(R.string.analysis_describe);
+
+        final int title;
+
+        Source(int title) {
+            this.title = title;
+        }
+
+        static Source read(String source) {
+            if (GALLERY.name().equals(source)) {
+                return GALLERY;
+            }
+            return TEXT.name().equals(source) ? TEXT : CAMERA;
+        }
+    }
 
     private FirebaseAuth auth;
     private String uid;
-    private CameraState state;
+    private Source source;
+    private AnalysisState state;
+    private View photoFrame;
     private PreviewView preview;
     private ImageCapture capture;
     private ImageView photo;
+    private EditText description;
     private Button action;
     private Button retake;
     private TextView status;
@@ -80,47 +103,65 @@ public class MealCameraActivity extends ComponentActivity {
                 }
             });
 
-    public static final class CameraState extends ViewModel {
+    private final ActivityResultLauncher<PickVisualMediaRequest> photoPicker = registerForActivityResult(
+            new ActivityResultContracts.PickVisualMedia(), this::readPhoto);
+
+    public static final class AnalysisState extends ViewModel {
         final MutableLiveData<Integer> status = new MutableLiveData<>(0);
         Bitmap bitmap;
         boolean busy;
         boolean askedPermission;
         boolean resultConsumed;
-        Estimate estimate;
+        List<Dish> estimate;
     }
 
     @Override
     protected void onCreate(Bundle savedState) {
         super.onCreate(savedState);
         uid = getIntent().getStringExtra(UID);
+        source = Source.read(getIntent().getStringExtra(SOURCE));
         auth = AccountAuth.configuredInstance(this);
         if (!hasSession()) {
             finish();
             return;
         }
-        state = new ViewModelProvider(this).get(CameraState.class);
+        state = new ViewModelProvider(this).get(AnalysisState.class);
         MainActivity.enableLightSystemBars(this);
         setContentView(R.layout.activity_meal_camera);
         MainActivity.applyInsets(findViewById(R.id.screen));
+        TextView title = findViewById(R.id.analysis_title);
+        title.setText(source.title);
+        ViewCompat.setAccessibilityHeading(title, true);
+        photoFrame = findViewById(R.id.analysis_photo_panel);
         preview = findViewById(R.id.camera_preview);
         preview.setImplementationMode(PreviewView.ImplementationMode.COMPATIBLE);
         photo = findViewById(R.id.meal_photo);
+        description = findViewById(R.id.analysis_description);
         action = findViewById(R.id.camera_action);
         retake = findViewById(R.id.retake);
         status = findViewById(R.id.camera_status);
+        findViewById(R.id.analysis_text_panel).setVisibility(source == Source.TEXT ? View.VISIBLE : View.GONE);
 
-        action.setOnClickListener(view -> {
-            if (state.bitmap == null) {
-                takePhoto();
+        action.setOnClickListener(view -> performAction());
+        retake.setOnClickListener(view -> {
+            if (source == Source.GALLERY) {
+                choosePhoto();
             } else {
-                analyzePhoto();
+                state.bitmap = null;
+                end(0);
             }
         });
-        retake.setOnClickListener(view -> {
-            state.bitmap = null;
-            state.status.setValue(0);
+        findViewById(R.id.enter_manually)
+                .setOnClickListener(view -> returnToJournal(Collections.emptyList()));
+        description.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+            @Override public void afterTextChanged(Editable text) {
+                if (!state.busy && state.status.getValue() != 0) {
+                    end(0);
+                }
+            }
         });
-        findViewById(R.id.enter_manually).setOnClickListener(view -> returnToJournal(null));
         state.status.observe(this, message -> {
             if (state.estimate != null && !state.resultConsumed) {
                 state.resultConsumed = true;
@@ -129,13 +170,17 @@ public class MealCameraActivity extends ComponentActivity {
                 render();
             }
         });
-        if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
-            startCamera();
-        } else if (!state.askedPermission && savedState == null) {
-            state.askedPermission = true;
-            cameraPermission.launch(Manifest.permission.CAMERA);
-        } else {
-            previewStatus = R.string.camera_permission;
+        if (source == Source.CAMERA) {
+            if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                startCamera();
+            } else if (!state.askedPermission && savedState == null) {
+                state.askedPermission = true;
+                cameraPermission.launch(Manifest.permission.CAMERA);
+            } else {
+                previewStatus = R.string.camera_permission;
+            }
+        } else if (source == Source.GALLERY && savedState == null) {
+            choosePhoto();
         }
         render();
     }
@@ -143,8 +188,10 @@ public class MealCameraActivity extends ComponentActivity {
     @Override
     protected void onStart() {
         super.onStart();
-        if (auth != null) {
+        if (hasSession()) {
             auth.addAuthStateListener(sessionListener);
+        } else {
+            finish();
         }
     }
 
@@ -157,8 +204,64 @@ public class MealCameraActivity extends ComponentActivity {
     }
 
     private boolean hasSession() {
-        FirebaseUser user = auth == null ? null : auth.getCurrentUser();
-        return uid != null && user != null && uid.equals(user.getUid());
+        return uid != null && auth != null && uid.equals(auth.getUid());
+    }
+
+    private void performAction() {
+        if (!hasSession() || state.busy) {
+            return;
+        }
+        if (source == Source.TEXT) {
+            String text = description.getText().toString().trim();
+            if (text.isEmpty()) {
+                description.requestFocus();
+                description.setError(getString(R.string.analysis_description_required));
+                return;
+            }
+            WindowCompat.getInsetsController(getWindow(), description).hide(WindowInsetsCompat.Type.ime());
+            begin(R.string.analysis_pending);
+            analyze(text, true);
+        } else if (state.bitmap != null) {
+            Bitmap bitmap = state.bitmap;
+            begin(R.string.analysis_pending);
+            IMAGE_IO.execute(() -> {
+                try {
+                    String encoded = MealImages.encode(bitmap);
+                    runOnUiThread(() -> analyze(encoded, false));
+                } catch (IOException | RuntimeException error) {
+                    runOnUiThread(() -> end(R.string.analysis_image_error));
+                }
+            });
+        } else if (source == Source.GALLERY) {
+            choosePhoto();
+        } else {
+            takePhoto();
+        }
+    }
+
+    private void choosePhoto() {
+        try {
+            photoPicker.launch(new PickVisualMediaRequest.Builder()
+                    .setMediaType(ActivityResultContracts.PickVisualMedia.ImageOnly.INSTANCE).build());
+        } catch (ActivityNotFoundException error) {
+            end(R.string.analysis_image_error);
+        }
+    }
+
+    private void readPhoto(Uri uri) {
+        if (uri == null || !hasSession() || isFinishing()) {
+            return;
+        }
+        state.bitmap = null;
+        begin(R.string.capture_pending);
+        IMAGE_IO.execute(() -> {
+            try {
+                Bitmap bitmap = MealImages.read(getContentResolver(), uri);
+                runOnUiThread(() -> showPhoto(bitmap));
+            } catch (IOException | RuntimeException error) {
+                runOnUiThread(() -> end(R.string.analysis_image_error));
+            }
+        });
     }
 
     private void startCamera() {
@@ -192,7 +295,7 @@ public class MealCameraActivity extends ComponentActivity {
     }
 
     private void takePhoto() {
-        if (capture == null || state.busy || !hasSession()) {
+        if (capture == null) {
             return;
         }
         if (preview.getDisplay() != null) {
@@ -203,18 +306,9 @@ public class MealCameraActivity extends ComponentActivity {
             @Override
             public void onCaptureSuccess(@NonNull ImageProxy image) {
                 try {
-                    Bitmap source = image.toBitmap();
-                    float scale = Math.min(1f, (float) MAX_EDGE
-                            / Math.max(source.getWidth(), source.getHeight()));
-                    Matrix matrix = new Matrix();
-                    matrix.postRotate(image.getImageInfo().getRotationDegrees());
-                    matrix.postScale(scale, scale);
-                    Bitmap normalized = Bitmap.createBitmap(source, 0, 0,
-                            source.getWidth(), source.getHeight(), matrix, true);
-                    runOnUiThread(() -> {
-                        state.bitmap = normalized;
-                        end(0);
-                    });
+                    Bitmap bitmap = MealImages.normalize(image.toBitmap(),
+                            image.getImageInfo().getRotationDegrees(), false);
+                    runOnUiThread(() -> showPhoto(bitmap));
                 } catch (RuntimeException error) {
                     runOnUiThread(() -> end(R.string.capture_error));
                 } finally {
@@ -229,72 +323,42 @@ public class MealCameraActivity extends ComponentActivity {
         });
     }
 
-    private void analyzePhoto() {
-        if (state.busy || state.bitmap == null || !hasSession()) {
+    private void showPhoto(Bitmap bitmap) {
+        if (!hasSession() || isFinishing()) {
+            bitmap.recycle();
             return;
         }
-        begin(R.string.analysis_pending);
-        Bitmap bitmap = state.bitmap;
-        IMAGE_IO.execute(() -> {
-            ByteArrayOutputStream output = new ByteArrayOutputStream();
-            if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 85, output)
-                    || output.size() > MAX_IMAGE_BYTES) {
-                runOnUiThread(() -> end(R.string.capture_error));
-                return;
-            }
-            String image = Base64.encodeToString(output.toByteArray(), Base64.NO_WRAP);
-            runOnUiThread(() -> {
-                if (!hasSession() || isFinishing()) {
-                    end(0);
-                    return;
-                }
-                FirebaseFunctions.getInstance().getHttpsCallable("estimateMeal")
-                        .withTimeout(35, TimeUnit.SECONDS)
-                        .call(Collections.singletonMap("image", image))
-                        .addOnCompleteListener(task -> {
-                            if (!hasSession()) {
-                                end(0);
-                                return;
-                            }
-                            if (task.isSuccessful()) {
-                                handleEstimate(task.getResult().getData());
-                            } else {
-                                Exception cause = task.getException();
-                                boolean timeout = cause instanceof FirebaseFunctionsException
-                                        && ((FirebaseFunctionsException) cause).getCode()
-                                        == FirebaseFunctionsException.Code.DEADLINE_EXCEEDED;
-                                end(timeout ? R.string.analysis_timeout : R.string.analysis_error);
-                            }
-                        });
-            });
-        });
+        state.bitmap = bitmap;
+        end(0);
     }
 
-    private void handleEstimate(Object data) {
-        if (data instanceof Map<?, ?>) {
-            Map<?, ?> values = (Map<?, ?>) data;
-            if ("unrecognized".equals(values.get("status"))) {
-                end(R.string.analysis_unrecognized);
+    private void analyze(String input, boolean text) {
+        if (!hasSession() || isFinishing()) {
+            return;
+        }
+        MealAnalysis.request(input, text).addOnCompleteListener(task -> {
+            if (!hasSession() || isFinishing()) {
                 return;
             }
-            Object name = values.get("name");
-            Object portion = values.get("portion");
-            Object calories = values.get("calories");
-            if ("ok".equals(values.get("status")) && name instanceof String
-                    && portion instanceof String && calories instanceof Number) {
-                String food = ((String) name).trim();
-                String serving = ((String) portion).trim();
-                double kcal = ((Number) calories).doubleValue();
-                if (!food.isEmpty() && food.length() <= 120 && !serving.isEmpty()
-                        && serving.length() <= 120 && kcal >= 0 && kcal <= 99_999
-                        && kcal == Math.rint(kcal)) {
-                    state.estimate = new Estimate(food, serving, (int) kcal);
-                    end(0);
-                    return;
-                }
+            if (!task.isSuccessful()) {
+                Exception cause = task.getException();
+                boolean timeout = cause instanceof FirebaseFunctionsException error
+                        && error.getCode() == FirebaseFunctionsException.Code.DEADLINE_EXCEEDED;
+                end(timeout ? R.string.analysis_timeout : R.string.analysis_error);
+                return;
             }
-        }
-        end(R.string.analysis_error);
+            try {
+                List<Dish> dishes = MealAnalysis.parse(task.getResult().getData());
+                if (dishes.isEmpty()) {
+                    end(R.string.analysis_unrecognized);
+                } else {
+                    state.estimate = dishes;
+                    end(0);
+                }
+            } catch (IllegalArgumentException error) {
+                end(R.string.analysis_error);
+            }
+        });
     }
 
     private void begin(int message) {
@@ -309,16 +373,24 @@ public class MealCameraActivity extends ComponentActivity {
 
     private void render() {
         boolean hasPhoto = state.bitmap != null;
-        preview.setVisibility(hasPhoto ? View.INVISIBLE : View.VISIBLE);
+        boolean text = source == Source.TEXT;
+        photoFrame.setVisibility(source == Source.CAMERA || hasPhoto ? View.VISIBLE : View.GONE);
+        preview.setVisibility(source == Source.CAMERA && !hasPhoto ? View.VISIBLE : View.INVISIBLE);
         photo.setVisibility(hasPhoto ? View.VISIBLE : View.GONE);
         photo.setImageBitmap(state.bitmap);
-        action.setEnabled(!state.busy && (hasPhoto || capture != null));
-        action.setText(hasPhoto ? R.string.analyze : R.string.capture);
+        description.setEnabled(!state.busy);
+        action.setEnabled(!state.busy && (source != Source.CAMERA || hasPhoto || capture != null));
+        int message = state.status.getValue();
+        boolean retry = message == R.string.analysis_timeout || message == R.string.analysis_error
+                || message == R.string.analysis_unrecognized;
+        action.setText(text || hasPhoto ? (retry ? R.string.retry : R.string.analyze)
+                : source == Source.GALLERY ? R.string.analysis_pick_photo : R.string.capture);
         retake.setVisibility(hasPhoto ? View.VISIBLE : View.GONE);
         retake.setEnabled(!state.busy);
-        int message = state.status.getValue();
+        retake.setText(source == Source.GALLERY ? R.string.analysis_change_photo : R.string.retake);
         if (message == 0) {
-            message = hasPhoto ? R.string.upload_notice : previewStatus;
+            message = text ? R.string.analysis_text_notice : hasPhoto ? R.string.upload_notice
+                    : source == Source.GALLERY ? R.string.analysis_gallery_empty : previewStatus;
         }
         status.setVisibility(message == 0 ? View.GONE : View.VISIBLE);
         if (message != 0) {
@@ -326,18 +398,13 @@ public class MealCameraActivity extends ComponentActivity {
         }
     }
 
-    private void returnToJournal(Estimate estimate) {
-        if (hasSession()) {
+    private void returnToJournal(List<Dish> dishes) {
+        if (hasSession() && !isFinishing()) {
             Intent result = new Intent().putExtra(UID, uid)
                     .putExtra(DAY, getIntent().getStringExtra(DAY));
-            if (estimate != null) {
-                result.putExtra(NAME, estimate.name).putExtra(PORTION, estimate.portion)
-                        .putExtra(CALORIES, estimate.calories);
-            }
+            MealAnalysis.putDishes(result, dishes);
             setResult(RESULT_OK, result);
         }
         finish();
     }
-
-    private record Estimate(String name, String portion, int calories) {}
 }

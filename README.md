@@ -1,6 +1,6 @@
 # Healthify
 
-Ứng dụng Android Java/XML, package `com.thanhfaith.healthify`. Firebase Authentication quản lý phiên. Room lưu bữa ăn và mục tiêu trên thiết bị theo UID. CameraX gửi ảnh chỉ sau khi người dùng bấm **Ước tính calo**.
+Ứng dụng Android Java/XML, package `com.thanhfaith.healthify`. Firebase Authentication quản lý phiên. Room lưu bữa ăn và mục tiêu trên thiết bị theo UID. Ảnh hoặc mô tả bữa ăn được gửi đến dịch vụ AI khi người dùng bấm **Ước tính calo**.
 
 ## Chạy trong Android Studio
 
@@ -31,7 +31,7 @@ Bản debug cũng build được khi chưa có tệp cấu hình. Hai màn hình
 - Pixel 7 đã chạy chụp, chụp lại và chuyển từ CameraX sang biểu mẫu nhập tay.
 - Bộ xử lý Cloud Functions đã qua kiểm tra cục bộ với phản hồi mô hình giả lập. Nghiệm thu với Firebase của nhóm, ảnh món thật và Gemini cần cấu hình bên dưới.
 
-## Chạy phân tích ảnh
+## Chạy luồng ước tính bằng AI
 
 Máy chủ dùng Firebase Cloud Functions và Gemini 3.5 Flash-Lite. Để triển khai, dùng Node.js 22, Firebase CLI và Firebase project của nhóm trên gói Blaze. Thực hiện từ thư mục dự án, thay `PROJECT_ID` bằng ID cùng project với cấu hình Android. [Tài liệu Cloud Functions](https://firebase.google.com/docs/functions/get-started)
 
@@ -41,6 +41,11 @@ firebase functions:secrets:set GEMINI_API_KEY --project PROJECT_ID
 firebase deploy --only functions:estimateMeal --project PROJECT_ID
 ```
 
-Callable `estimateMeal` ở `us-central1` yêu cầu phiên Firebase hợp lệ. Đầu vào là `{ "image": "<JPEG base64>" }`, tối đa 1 MiB sau giải mã. Ví dụ cấu trúc đầu ra hợp lệ là `{ "status": "ok", "name": "Cơm gà", "portion": "1 đĩa", "calories": 550 }` hoặc `{ "status": "unrecognized" }`. Khóa Gemini nằm trong Secret Manager.
+Callable `estimateMeal` ở `us-central1` yêu cầu phiên Firebase hợp lệ. Bản Android này gửi một trong hai đầu vào sau.
 
-Sau khi triển khai, thử một ảnh rõ của một món, một ảnh mờ và một ảnh không có món. Với ảnh rõ, kiểm tra có thể sửa khẩu phần hoặc kcal trước khi lưu. Với ảnh không nhận diện được, mất mạng hoặc từ chối quyền camera, kiểm tra đường nhập tay. So sánh kết quả AI với khẩu phần đã đo nếu cần đánh giá sai số.
+- `{ "version": 2, "image": "<JPEG base64>" }`, tối đa 1 MiB sau giải mã.
+- `{ "version": 2, "description": "Một bát cơm, một miếng gà nướng" }`, tối đa 1.000 ký tự.
+
+Kết quả `ok` chứa danh sách `dishes`. Mỗi món có `name`, `portion` và `calories`. Ba giá trị `carbMg`, `proteinMg`, `fatMg` được tính bằng miligam, hoặc là `null` khi thiếu dữ liệu ước tính. Kết quả `unrecognized` cho phép thử lại hoặc nhập tay. Hàm tiếp tục hỗ trợ yêu cầu ảnh một món từ bản Android cũ. Khóa Gemini nằm trong Secret Manager.
+
+Sau khi triển khai phiên bản hàm này, mở **Hôm nay → Ước tính AI** trên Android. Thử chụp một món rõ nét, chọn ảnh bữa có nhiều món, rồi nhập một mô tả có khẩu phần. Kiểm tra món, khẩu phần, kcal và dinh dưỡng trong biểu mẫu trước khi bấm **Lưu**. Thử thêm ảnh mờ hoặc mất mạng để kiểm tra **Thử lại**, **Nhập tay** và thao tác hủy.

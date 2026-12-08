@@ -48,11 +48,11 @@ final class MealEditor {
         new Form(0, day, category, Collections.emptyList(), false).show();
     }
 
-    void reviewEstimate(String day, Dish estimate) {
-        if (estimate == null) {
+    void reviewEstimate(String day, List<Dish> dishes) {
+        if (dishes.isEmpty()) {
             add(day, null);
         } else {
-            new Form(0, day, null, Collections.singletonList(estimate), true).show();
+            new Form(0, day, null, dishes, true).show();
         }
     }
 
@@ -213,8 +213,8 @@ final class MealEditor {
             if (dishes.isEmpty()) {
                 addDish(new Dish(), false, false);
             } else {
-                for (int i = 0; i < dishes.size(); i++) {
-                    addDish(dishes.get(i), true, estimate && i == 0);
+                for (Dish dish : dishes) {
+                    addDish(dish, true, estimate);
                 }
             }
             updateRows();

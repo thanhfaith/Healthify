@@ -193,7 +193,7 @@
     <string name="journal_meals">Nhật ký bữa ăn</string>
     <string name="journal_choose_date">Chọn ngày</string>
     <string name="journal_back_to_today">Về hôm nay</string>
-    <string name="journal_camera">Máy ảnh</string>
+    <string name="journal_analyze">Ước tính AI</string>
     <string name="journal_edit_goal">Sửa mục tiêu</string>
     <string-array name="journal_weekdays">
         <item>CN</item>
@@ -224,9 +224,18 @@
     <string name="camera_unavailable">Không mở được camera. Bạn vẫn có thể nhập tay.</string>
     <string name="capture_pending">Đang xử lý ảnh…</string>
     <string name="capture_error">Không lấy được ảnh. Hãy chụp lại.</string>
-    <string name="upload_notice">Ảnh sẽ được gửi đến dịch vụ AI để ước tính calo.</string>
-    <string name="analysis_pending">Đang phân tích ảnh…</string>
-    <string name="analysis_unrecognized">Không nhận diện được một món ăn rõ ràng. Hãy chụp lại hoặc nhập tay.</string>
+    <string name="upload_notice">Ảnh được gửi đến dịch vụ AI khi bạn bấm Ước tính calo.</string>
+    <string name="analysis_pending">Đang ước tính bữa ăn…</string>
+    <string name="analysis_unrecognized">Chưa nhận diện được món ăn. Hãy thử ảnh rõ hơn, mô tả cụ thể hơn hoặc nhập tay.</string>
     <string name="analysis_timeout">Phân tích quá thời gian. Hãy thử lại hoặc nhập tay.</string>
-    <string name="analysis_error">Không phân tích được ảnh. Kiểm tra kết nối rồi thử lại hoặc nhập tay.</string>
+    <string name="analysis_error">Không nhận được kết quả. Kiểm tra kết nối rồi thử lại hoặc nhập tay.</string>
+    <string name="analysis_pick_photo">Chọn ảnh</string>
+    <string name="analysis_change_photo">Đổi ảnh</string>
+    <string name="analysis_gallery_empty">Chọn một ảnh bữa ăn từ thư viện.</string>
+    <string name="analysis_image_error">Không đọc hoặc xử lý được ảnh. Hãy dùng ảnh khác hoặc nhập tay.</string>
+    <string name="analysis_describe">Nhập mô tả</string>
+    <string name="analysis_description_label">Món ăn và khẩu phần</string>
+    <string name="analysis_description_example">Ví dụ một bát cơm, một miếng gà nướng và một bát canh rau</string>
+    <string name="analysis_description_required">Nhập tên món và khẩu phần nếu bạn biết.</string>
+    <string name="analysis_text_notice">Mô tả được gửi đến dịch vụ AI khi bạn bấm Ước tính calo.</string>
 </resources>

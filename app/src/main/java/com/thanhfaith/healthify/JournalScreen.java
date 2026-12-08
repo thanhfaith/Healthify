@@ -68,8 +68,8 @@ final class JournalScreen {
         return historyDay == null ? todayKey() : historyDay;
     }
 
-    void reviewEstimate(String day, JournalDatabase.Dish estimate) {
-        mealEditor.reviewEstimate(day, estimate);
+    void reviewEstimate(String day, List<JournalDatabase.Dish> dishes) {
+        mealEditor.reviewEstimate(day, dishes);
     }
 
     void close() {

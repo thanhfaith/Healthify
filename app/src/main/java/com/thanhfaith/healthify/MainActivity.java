@@ -65,7 +65,7 @@ public class MainActivity extends ComponentActivity {
                 }
             });
 
-    private final ActivityResultLauncher<Intent> camera = registerForActivityResult(
+    private final ActivityResultLauncher<Intent> mealAnalysis = registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(), result -> {
                 Intent data = result.getData();
                 if (result.getResultCode() != RESULT_OK || journal == null || data == null) {
@@ -76,15 +76,7 @@ public class MainActivity extends ComponentActivity {
                 if (!shownUid.equals(uid) || !hasSession(uid) || day == null) {
                     return;
                 }
-                String name = data.getStringExtra(MealCameraActivity.NAME);
-                JournalDatabase.Dish estimate = null;
-                if (name != null) {
-                    estimate = new JournalDatabase.Dish();
-                    estimate.name = name;
-                    estimate.portion = data.getStringExtra(MealCameraActivity.PORTION);
-                    estimate.calories = data.getIntExtra(MealCameraActivity.CALORIES, 0);
-                }
-                journal.reviewEstimate(day, estimate);
+                journal.reviewEstimate(day, MealAnalysis.readDishes(data));
             });
 
     public static final class AuthRequest extends ViewModel {
@@ -334,13 +326,28 @@ public class MainActivity extends ComponentActivity {
         restoredJournalUid = null;
         restoredHistoryDay = null;
         journal.refresh();
-        findViewById(R.id.open_camera).setOnClickListener(view -> camera.launch(
-                new Intent(this, MealCameraActivity.class)
-                        .putExtra(MealCameraActivity.UID, shownUid)
-                        .putExtra(MealCameraActivity.DAY, journal.day())));
+        findViewById(R.id.open_camera).setOnClickListener(this::openMealAnalysis);
         findViewById(R.id.open_settings).setOnClickListener(view -> openSettings(false));
         findViewById(R.id.set_goal).setOnClickListener(view -> openSettings(true));
         findViewById(R.id.open_progress).setOnClickListener(this::openProgressMenu);
+    }
+
+    private void openMealAnalysis(View anchor) {
+        String uid = shownUid;
+        String day = journal.day();
+        PopupMenu menu = new PopupMenu(this, anchor);
+        for (MealCameraActivity.Source source : MealCameraActivity.Source.values()) {
+            menu.getMenu().add(source.title).setOnMenuItemClickListener(item -> {
+                if (hasSession(uid)) {
+                    mealAnalysis.launch(new Intent(this, MealCameraActivity.class)
+                            .putExtra(MealCameraActivity.UID, uid)
+                            .putExtra(MealCameraActivity.DAY, day)
+                            .putExtra(MealCameraActivity.SOURCE, source.name()));
+                }
+                return true;
+            });
+        }
+        menu.show();
     }
 
     private void openProgressMenu(View anchor) {
