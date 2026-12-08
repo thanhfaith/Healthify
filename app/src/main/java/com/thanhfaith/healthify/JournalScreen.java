@@ -6,14 +6,11 @@ import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.style.RelativeSizeSpan;
 import android.view.View;
-import android.widget.AdapterView;
-import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
-import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -37,6 +34,7 @@ final class JournalScreen {
     private final JournalDatabase database;
     private final WaterJournal water;
     private final WorkoutJournal workouts;
+    private final MealEditor mealEditor;
     private final String uid;
     private String historyDay;
     private String displayedWeek;
@@ -52,8 +50,11 @@ final class JournalScreen {
         database = JournalDatabase.open(activity);
         water = new WaterJournal(activity, this, database.water(), uid);
         workouts = new WorkoutJournal(activity, this, database.workouts(), uid);
+        mealEditor = new MealEditor(activity, this, database.journal(), uid);
         activity.findViewById(R.id.add_meal).setOnClickListener(view ->
-                editMeal(null, day(), null, false));
+                mealEditor.add(day(), null));
+        activity.findViewById(R.id.open_meal_templates).setOnClickListener(view ->
+                mealEditor.chooseTemplate(view, day()));
         activity.findViewById(R.id.show_history).setOnClickListener(view ->
                 chooseDate(day(), this::selectDay));
         activity.findViewById(R.id.show_today).setOnClickListener(view -> selectDay(todayKey()));
@@ -65,6 +66,10 @@ final class JournalScreen {
 
     String day() {
         return historyDay == null ? todayKey() : historyDay;
+    }
+
+    void reviewEstimate(String day, JournalDatabase.Dish estimate) {
+        mealEditor.reviewEstimate(day, estimate);
     }
 
     void close() {
@@ -231,7 +236,7 @@ final class JournalScreen {
             add.setVisibility(View.GONE);
         } else {
             add.setContentDescription(activity.getString(R.string.meal_group_add, label));
-            add.setOnClickListener(view -> editMeal(null, day, category, false));
+            add.setOnClickListener(view -> mealEditor.add(day, category));
         }
 
         LinearLayout items = group.findViewById(R.id.meal_group_items);
@@ -239,11 +244,15 @@ final class JournalScreen {
         for (Meal meal : meals) {
             total += meal.calories;
             View row = activity.getLayoutInflater().inflate(R.layout.meal_row, items, false);
-            ((TextView) row.findViewById(R.id.meal_name)).setText(meal.name);
+            ((TextView) row.findViewById(R.id.meal_name)).setText(mealTitle(meal));
             ((TextView) row.findViewById(R.id.meal_details))
-                    .setText(activity.getString(R.string.meal_details, meal.portion, meal.calories));
+                    .setText(meal.itemCount == 1
+                            ? activity.getString(R.string.meal_details, meal.portion, meal.calories)
+                            : activity.getString(R.string.journal_total, meal.calories));
+            row.findViewById(R.id.open_meal_detail).setOnClickListener(view ->
+                    mealEditor.detail(view, meal));
             row.findViewById(R.id.edit_meal).setOnClickListener(view ->
-                    editMeal(meal, meal.day, category, false));
+                    mealEditor.edit(view, meal, category));
             row.findViewById(R.id.delete_meal).setOnClickListener(view -> confirmDelete(meal));
             items.addView(row);
         }
@@ -255,106 +264,14 @@ final class JournalScreen {
         list.addView(group);
     }
 
-    void editMeal(Meal meal, String initialDay, MealCategory initialCategory, boolean estimate) {
-        View form = activity.getLayoutInflater().inflate(R.layout.dialog_meal, null);
-        Spinner category = form.findViewById(R.id.form_category);
-        TextView categoryError = form.findViewById(R.id.form_category_error);
-        List<MealCategory> categories = configureCategoryPicker(category, categoryError, initialCategory);
-        EditText name = form.findViewById(R.id.form_name);
-        EditText portion = form.findViewById(R.id.form_portion);
-        EditText calories = form.findViewById(R.id.form_calories);
-        Button dayButton = form.findViewById(R.id.form_day);
-        bindDateField(dayButton, initialDay);
-
-        if (meal != null) {
-            name.setText(meal.name);
-            portion.setText(meal.portion);
-            calories.setText(String.valueOf(meal.calories));
-        }
-        if (estimate) {
-            ((TextView) form.findViewById(R.id.form_calories_label))
-                    .setText(R.string.estimated_calories);
-        }
-        long id = meal == null ? 0 : meal.id;
-        int title = estimate ? R.string.review_estimate
-                : id == 0 ? R.string.add_meal : R.string.edit_meal;
-        AlertDialog editor = showDialog(new AlertDialog.Builder(activity)
-                .setTitle(title).setView(form)
-                .setNegativeButton(R.string.cancel, null)
-                .setPositiveButton(R.string.save, null));
-        editor.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
-            Meal changed = new Meal();
-            changed.uid = uid;
-            changed.day = (String) dayButton.getTag();
-            changed.name = name.getText().toString().trim();
-            changed.portion = portion.getText().toString().trim();
-            if (changed.name.isEmpty()) {
-                name.setError(activity.getString(R.string.required));
-                return;
-            }
-            if (changed.portion.isEmpty()) {
-                portion.setError(activity.getString(R.string.required));
-                return;
-            }
-            changed.calories = readQuantity(calories);
-            if (changed.calories < 0) {
-                calories.setError(activity.getString(R.string.invalid_meal_calories));
-                return;
-            }
-            int position = category.getSelectedItemPosition();
-            MealCategory selectedCategory = position >= 0 ? categories.get(position) : null;
-            if (selectedCategory == null) {
-                categoryError.setVisibility(View.VISIBLE);
-                category.requestFocus();
-                return;
-            }
-            changed.category = selectedCategory.name();
-            write(editor, () -> {
-                if (id == 0) {
-                    database.journal().insert(changed);
-                } else {
-                    database.journal().edit(uid, id, changed.day, changed.name,
-                            changed.portion, changed.calories, changed.category);
-                }
-            });
-        });
-    }
-
-    private List<MealCategory> configureCategoryPicker(Spinner picker, View error,
-                                                       MealCategory initialCategory) {
-        List<MealCategory> categories = new ArrayList<>();
-        List<String> labels = new ArrayList<>();
-        if (initialCategory == null) {
-            categories.add(null);
-            labels.add(activity.getString(R.string.meal_category_prompt));
-        }
-        for (MealCategory category : MealCategory.values()) {
-            if (category != MealCategory.UNCLASSIFIED || category == initialCategory) {
-                categories.add(category);
-                labels.add(activity.getString(category.label));
-            }
-        }
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(activity, android.R.layout.simple_spinner_item, labels);
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        picker.setAdapter(adapter);
-        picker.setSelection(categories.indexOf(initialCategory));
-        picker.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            @Override
-            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                if (categories.get(position) != null) {
-                    error.setVisibility(View.GONE);
-                }
-            }
-
-            @Override
-            public void onNothingSelected(AdapterView<?> parent) {}
-        });
-        return categories;
+    private String mealTitle(Meal meal) {
+        return meal.itemCount == 1 ? meal.name
+                : activity.getString(R.string.meal_multiple_title, meal.name, meal.itemCount - 1);
     }
 
     private void confirmDelete(Meal meal) {
         AlertDialog confirmation = showDialog(new AlertDialog.Builder(activity)
-                .setMessage(activity.getString(R.string.delete_confirmation, meal.name))
+                .setMessage(activity.getString(R.string.delete_confirmation, mealTitle(meal)))
                 .setNegativeButton(R.string.cancel, null)
                 .setPositiveButton(R.string.delete, null));
         confirmation.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view ->
@@ -366,14 +283,25 @@ final class JournalScreen {
         return dialog;
     }
 
+    boolean hasOpenDialog() {
+        return dialog != null && dialog.isShowing();
+    }
+
     void write(AlertDialog editor, Runnable mutation) {
+        write(editor, mutation, () -> {});
+    }
+
+    void write(AlertDialog editor, Runnable mutation, Runnable afterSave) {
         if (!active()) {
             return;
         }
         editor.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
         editor.getButton(AlertDialog.BUTTON_NEGATIVE).setEnabled(false);
         editor.setCancelable(false);
-        enqueueWrite(mutation, editor::dismiss, () -> {
+        enqueueWrite(mutation, () -> {
+            editor.dismiss();
+            afterSave.run();
+        }, () -> {
             editor.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);
             editor.getButton(AlertDialog.BUTTON_NEGATIVE).setEnabled(true);
             editor.setCancelable(true);
@@ -391,6 +319,9 @@ final class JournalScreen {
     private void enqueueWrite(Runnable mutation, Runnable onSuccess, Runnable onFailure) {
         JournalDatabase.IO.execute(() -> {
             try {
+                if (!activity.hasSession(uid)) {
+                    return;
+                }
                 mutation.run();
                 activity.runOnUiThread(() -> {
                     if (active()) {
@@ -409,7 +340,7 @@ final class JournalScreen {
         });
     }
 
-    private boolean active() {
+    boolean active() {
         return !closed && !activity.isFinishing() && activity.hasSession(uid);
     }
 

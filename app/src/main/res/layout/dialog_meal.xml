@@ -30,34 +30,6 @@
             android:visibility="gone" />
         <TextView
             style="@style/HealthifyLabel"
-            android:labelFor="@id/form_name"
-            android:text="@string/food_name" />
-        <EditText
-            android:id="@+id/form_name"
-            style="@style/HealthifyInput"
-            android:inputType="textCapSentences"
-            android:maxLength="120" />
-        <TextView
-            style="@style/HealthifyLabel"
-            android:labelFor="@id/form_portion"
-            android:text="@string/portion" />
-        <EditText
-            android:id="@+id/form_portion"
-            style="@style/HealthifyInput"
-            android:inputType="textCapSentences"
-            android:maxLength="120" />
-        <TextView
-            android:id="@+id/form_calories_label"
-            style="@style/HealthifyLabel"
-            android:labelFor="@id/form_calories"
-            android:text="@string/calories" />
-        <EditText
-            android:id="@+id/form_calories"
-            style="@style/HealthifyInput"
-            android:inputType="number"
-            android:maxLength="5" />
-        <TextView
-            style="@style/HealthifyLabel"
             android:labelFor="@id/form_day"
             android:text="@string/meal_day" />
         <Button
@@ -65,5 +37,24 @@
             style="@style/HealthifyTextButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content" />
+        <LinearLayout
+            android:id="@+id/form_dishes"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+        <Button
+            android:id="@+id/form_add_dish"
+            style="@style/HealthifyTextButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/meal_add_dish" />
+        <TextView
+            android:id="@+id/form_meal_total"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingBottom="8dp"
+            android:textColor="@color/primary"
+            android:textSize="16sp"
+            android:textStyle="bold" />
     </LinearLayout>
 </ScrollView>

@@ -75,14 +75,14 @@ public class MainActivity extends ComponentActivity {
                     return;
                 }
                 String name = data.getStringExtra(MealCameraActivity.NAME);
-                JournalDatabase.Meal estimate = null;
+                JournalDatabase.Dish estimate = null;
                 if (name != null) {
-                    estimate = new JournalDatabase.Meal();
+                    estimate = new JournalDatabase.Dish();
                     estimate.name = name;
                     estimate.portion = data.getStringExtra(MealCameraActivity.PORTION);
                     estimate.calories = data.getIntExtra(MealCameraActivity.CALORIES, 0);
                 }
-                journal.editMeal(estimate, day, null, estimate != null);
+                journal.reviewEstimate(day, estimate);
             });
 
     public static final class AuthRequest extends ViewModel {

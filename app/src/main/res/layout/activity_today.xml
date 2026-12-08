@@ -184,12 +184,18 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="22dp"
-                android:layout_marginBottom="8dp"
                 android:accessibilityHeading="true"
                 android:text="@string/journal_meals"
                 android:textColor="@color/ink"
                 android:textSize="20sp"
                 android:textStyle="bold" />
+
+            <Button
+                android:id="@+id/open_meal_templates"
+                style="@style/HealthifyTextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/meal_templates" />
 
             <TextView
                 android:id="@+id/meal_list_status"

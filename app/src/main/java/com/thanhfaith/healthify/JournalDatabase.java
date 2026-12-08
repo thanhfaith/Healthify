@@ -6,17 +6,21 @@ import androidx.annotation.NonNull;
 import androidx.room.ColumnInfo;
 import androidx.room.Dao;
 import androidx.room.Database;
+import androidx.room.Embedded;
 import androidx.room.Entity;
+import androidx.room.ForeignKey;
 import androidx.room.Index;
 import androidx.room.Insert;
 import androidx.room.PrimaryKey;
 import androidx.room.Query;
 import androidx.room.Room;
 import androidx.room.RoomDatabase;
+import androidx.room.Transaction;
 import androidx.room.Upsert;
 import androidx.room.migration.Migration;
 import androidx.sqlite.db.SupportSQLiteDatabase;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -24,7 +28,9 @@ import java.util.concurrent.Executors;
 @Database(entities = {JournalDatabase.Meal.class, JournalDatabase.Goal.class,
         JournalDatabase.WaterPreference.class, JournalDatabase.WaterEntry.class,
         JournalDatabase.Workout.class, JournalDatabase.WeightEntry.class,
-        JournalDatabase.WeightGoal.class}, version = 5, exportSchema = false)
+        JournalDatabase.WeightGoal.class, JournalDatabase.MealItem.class,
+        JournalDatabase.MealTemplate.class, JournalDatabase.TemplateItem.class},
+        version = 6, exportSchema = false)
 public abstract class JournalDatabase extends RoomDatabase {
     static final ExecutorService IO = Executors.newSingleThreadExecutor();
     private static final Migration MIGRATION_1_2 = new Migration(1, 2) {
@@ -66,13 +72,38 @@ public abstract class JournalDatabase extends RoomDatabase {
                     + "(uid TEXT NOT NULL PRIMARY KEY, grams INTEGER NOT NULL)");
         }
     };
+    private static final Migration MIGRATION_5_6 = new Migration(5, 6) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase database) {
+            database.execSQL("ALTER TABLE meals ADD COLUMN itemCount INTEGER NOT NULL DEFAULT 1");
+            database.execSQL("CREATE TABLE meal_items "
+                    + "(id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, mealId INTEGER NOT NULL, "
+                    + "name TEXT NOT NULL, portion TEXT NOT NULL, calories INTEGER NOT NULL, "
+                    + "carbMg INTEGER, proteinMg INTEGER, fatMg INTEGER, "
+                    + "FOREIGN KEY(mealId) REFERENCES meals(id) ON DELETE CASCADE)");
+            database.execSQL("CREATE INDEX index_meal_items_mealId ON meal_items (mealId)");
+            database.execSQL("INSERT INTO meal_items (mealId, name, portion, calories) "
+                    + "SELECT id, name, portion, calories FROM meals");
+
+            database.execSQL("CREATE TABLE meal_templates "
+                    + "(id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, uid TEXT NOT NULL, name TEXT NOT NULL)");
+            database.execSQL("CREATE INDEX index_meal_templates_uid ON meal_templates (uid)");
+            database.execSQL("CREATE TABLE template_items "
+                    + "(id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, templateId INTEGER NOT NULL, "
+                    + "name TEXT NOT NULL, portion TEXT NOT NULL, calories INTEGER NOT NULL, "
+                    + "carbMg INTEGER, proteinMg INTEGER, fatMg INTEGER, "
+                    + "FOREIGN KEY(templateId) REFERENCES meal_templates(id) ON DELETE CASCADE)");
+            database.execSQL("CREATE INDEX index_template_items_templateId ON template_items (templateId)");
+        }
+    };
     private static JournalDatabase instance;
 
     static synchronized JournalDatabase open(Context context) {
         if (instance == null) {
             instance = Room.databaseBuilder(context.getApplicationContext(),
                             JournalDatabase.class, "healthify.db")
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5,
+                            MIGRATION_5_6)
                     .build();
         }
         return instance;
@@ -91,8 +122,44 @@ public abstract class JournalDatabase extends RoomDatabase {
         @NonNull public String name = "";
         @NonNull public String portion = "";
         public int calories;
+        @ColumnInfo(defaultValue = "1")
+        public int itemCount = 1;
         @ColumnInfo(defaultValue = "'UNCLASSIFIED'")
         @NonNull public String category = MealCategory.UNCLASSIFIED.name();
+    }
+
+    public static class Dish {
+        @NonNull public String name = "";
+        @NonNull public String portion = "";
+        public int calories;
+        public Long carbMg;
+        public Long proteinMg;
+        public Long fatMg;
+    }
+
+    @Entity(tableName = "meal_items", indices = @Index("mealId"),
+            foreignKeys = @ForeignKey(entity = Meal.class, parentColumns = "id",
+                    childColumns = "mealId", onDelete = ForeignKey.CASCADE))
+    public static class MealItem {
+        @PrimaryKey(autoGenerate = true) public long id;
+        public long mealId;
+        @Embedded @NonNull public Dish dish = new Dish();
+    }
+
+    @Entity(tableName = "meal_templates", indices = @Index("uid"))
+    public static class MealTemplate {
+        @PrimaryKey(autoGenerate = true) public long id;
+        @NonNull public String uid = "";
+        @NonNull public String name = "";
+    }
+
+    @Entity(tableName = "template_items", indices = @Index("templateId"),
+            foreignKeys = @ForeignKey(entity = MealTemplate.class, parentColumns = "id",
+                    childColumns = "templateId", onDelete = ForeignKey.CASCADE))
+    public static class TemplateItem {
+        @PrimaryKey(autoGenerate = true) public long id;
+        public long templateId;
+        @Embedded @NonNull public Dish dish = new Dish();
     }
 
     @Entity(tableName = "goals")
@@ -233,12 +300,88 @@ public abstract class JournalDatabase extends RoomDatabase {
         Goal goal(String uid);
 
         @Insert
-        void insert(Meal meal);
+        long insert(Meal meal);
 
         @Query("UPDATE meals SET day = :day, name = :name, portion = :portion, calories = :calories, "
-                + "category = :category WHERE id = :id AND uid = :uid")
-        void edit(String uid, long id, String day, String name, String portion, int calories,
-                  String category);
+                + "category = :category, itemCount = :itemCount WHERE id = :id AND uid = :uid")
+        int edit(String uid, long id, String day, String name, String portion, int calories,
+                 String category, int itemCount);
+
+        @Query("SELECT i.name, i.portion, i.calories, i.carbMg, i.proteinMg, i.fatMg "
+                + "FROM meal_items i JOIN meals m ON m.id = i.mealId "
+                + "WHERE m.uid = :uid AND m.id = :id ORDER BY i.id")
+        List<Dish> dishes(String uid, long id);
+
+        @Query("DELETE FROM meal_items WHERE mealId = :id")
+        void clearDishes(long id);
+
+        @Insert
+        void insertDishes(List<MealItem> items);
+
+        @Transaction
+        default void saveMeal(Meal meal, List<Dish> dishes) {
+            Dish first = dishes.get(0);
+            meal.name = first.name;
+            meal.portion = first.portion;
+            meal.itemCount = dishes.size();
+            int total = 0;
+            for (Dish dish : dishes) {
+                total = Math.addExact(total, dish.calories);
+            }
+            meal.calories = total;
+            long id = meal.id;
+            if (id == 0) {
+                id = insert(meal);
+            } else {
+                if (edit(meal.uid, id, meal.day, meal.name, meal.portion, total,
+                        meal.category, meal.itemCount) == 0) {
+                    throw new IllegalStateException("Meal not found for this account");
+                }
+                clearDishes(id);
+            }
+            List<MealItem> items = new ArrayList<>(dishes.size());
+            for (Dish dish : dishes) {
+                MealItem item = new MealItem();
+                item.mealId = id;
+                item.dish = dish;
+                items.add(item);
+            }
+            insertDishes(items);
+        }
+
+        @Query("SELECT * FROM meal_templates WHERE uid = :uid ORDER BY id DESC")
+        List<MealTemplate> templates(String uid);
+
+        @Query("SELECT i.name, i.portion, i.calories, i.carbMg, i.proteinMg, i.fatMg "
+                + "FROM template_items i JOIN meal_templates t ON t.id = i.templateId "
+                + "WHERE t.uid = :uid AND t.id = :id ORDER BY i.id")
+        List<Dish> templateDishes(String uid, long id);
+
+        @Insert
+        long insertTemplate(MealTemplate template);
+
+        @Insert
+        void insertTemplateDishes(List<TemplateItem> items);
+
+        @Transaction
+        default void saveTemplate(String uid, long fromMeal, String name) {
+            List<Dish> source = dishes(uid, fromMeal);
+            if (source.isEmpty()) {
+                throw new IllegalStateException("Meal not found for this account");
+            }
+            MealTemplate template = new MealTemplate();
+            template.uid = uid;
+            template.name = name;
+            long id = insertTemplate(template);
+            List<TemplateItem> items = new ArrayList<>(source.size());
+            for (Dish dish : source) {
+                TemplateItem item = new TemplateItem();
+                item.templateId = id;
+                item.dish = dish;
+                items.add(item);
+            }
+            insertTemplateDishes(items);
+        }
 
         @Query("DELETE FROM meals WHERE id = :id AND uid = :uid")
         void delete(String uid, long id);

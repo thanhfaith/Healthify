@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="10dp"
+    android:background="@drawable/journal_card"
+    android:orientation="vertical"
+    android:padding="12dp">
+
+    <TextView
+        android:id="@+id/dish_heading"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textColor="@color/primary"
+        android:textStyle="bold" />
+    <TextView
+        style="@style/HealthifyLabel"
+        android:labelFor="@id/form_name"
+        android:text="@string/food_name" />
+    <EditText
+        android:id="@+id/form_name"
+        style="@style/HealthifyInput"
+        android:importantForAutofill="no"
+        android:inputType="textCapSentences"
+        android:maxLength="120" />
+    <TextView
+        style="@style/HealthifyLabel"
+        android:labelFor="@id/form_portion"
+        android:text="@string/portion" />
+    <EditText
+        android:id="@+id/form_portion"
+        style="@style/HealthifyInput"
+        android:importantForAutofill="no"
+        android:inputType="textCapSentences"
+        android:maxLength="120" />
+    <TextView
+        android:id="@+id/form_calories_label"
+        style="@style/HealthifyLabel"
+        android:labelFor="@id/form_calories"
+        android:text="@string/calories" />
+    <EditText
+        android:id="@+id/form_calories"
+        style="@style/HealthifyInput"
+        android:importantForAutofill="no"
+        android:inputType="number"
+        android:maxLength="5" />
+    <Button
+        android:id="@+id/toggle_dish_nutrition"
+        style="@style/HealthifyTextButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/meal_show_nutrition" />
+    <LinearLayout
+        android:id="@+id/dish_nutrition"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:visibility="gone">
+        <TextView
+            style="@style/HealthifyLabel"
+            android:labelFor="@id/dish_carb"
+            android:text="@string/meal_carb_input" />
+        <EditText
+            android:id="@+id/dish_carb"
+            style="@style/HealthifyInput"
+            android:importantForAutofill="no"
+            android:inputType="numberDecimal"
+            android:maxLength="10" />
+        <TextView
+            style="@style/HealthifyLabel"
+            android:labelFor="@id/dish_protein"
+            android:text="@string/meal_protein_input" />
+        <EditText
+            android:id="@+id/dish_protein"
+            style="@style/HealthifyInput"
+            android:importantForAutofill="no"
+            android:inputType="numberDecimal"
+            android:maxLength="10" />
+        <TextView
+            style="@style/HealthifyLabel"
+            android:labelFor="@id/dish_fat"
+            android:text="@string/meal_fat_input" />
+        <EditText
+            android:id="@+id/dish_fat"
+            style="@style/HealthifyInput"
+            android:importantForAutofill="no"
+            android:inputType="numberDecimal"
+            android:maxLength="10" />
+    </LinearLayout>
+    <Button
+        android:id="@+id/remove_dish"
+        style="@style/HealthifyTextButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/meal_remove_dish" />
+</LinearLayout>
