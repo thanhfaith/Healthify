@@ -6,4 +6,7 @@
     <color name="primary">#205C49</color>
     <color name="border">#BAC9BF</color>
     <color name="error">#A12A31</color>
+    <color name="journal_outline">#DBE5DC</color>
+    <color name="journal_track">#E1EEE5</color>
+    <color name="journal_day_ripple">#33205C49</color>
 </resources>

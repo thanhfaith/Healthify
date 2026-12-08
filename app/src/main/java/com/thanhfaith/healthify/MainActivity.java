@@ -2,6 +2,7 @@ package com.thanhfaith.healthify;
 
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Color;
 import android.net.ConnectivityManager;
 import android.os.Bundle;
 import android.util.Patterns;
@@ -15,6 +16,7 @@ import android.widget.TextView;
 import androidx.activity.ComponentActivity;
 import androidx.activity.EdgeToEdge;
 import androidx.activity.OnBackPressedCallback;
+import androidx.activity.SystemBarStyle;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.core.graphics.Insets;
@@ -77,7 +79,7 @@ public class MainActivity extends ComponentActivity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        EdgeToEdge.enable(this);
+        enableLightSystemBars(this);
         auth = AccountAuth.configuredInstance(this);
         request = new ViewModelProvider(this).get(AuthRequest.class);
         registration = state != null && state.getBoolean("registration");
@@ -150,6 +152,12 @@ public class MainActivity extends ComponentActivity {
             return windowInsets;
         });
         ViewCompat.requestApplyInsets(screen);
+    }
+
+    static void enableLightSystemBars(ComponentActivity activity) {
+        SystemBarStyle light = SystemBarStyle.light(Color.TRANSPARENT,
+                activity.getColor(R.color.primary));
+        EdgeToEdge.enable(activity, light, light);
     }
 
     private void renderSession(FirebaseUser user) {

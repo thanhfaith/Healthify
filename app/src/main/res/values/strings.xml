@@ -42,6 +42,22 @@
     <string name="review_estimate">Kiểm tra kết quả ước tính</string>
     <string name="meal_day">Ngày</string>
     <string name="journal_total">%1$,d kcal</string>
+    <string name="journal_total_pending">—</string>
+    <string name="journal_intake">Calo đã ghi</string>
+    <string name="journal_meals">Nhật ký bữa ăn</string>
+    <string name="journal_choose_date">Chọn ngày</string>
+    <string name="journal_back_to_today">Về hôm nay</string>
+    <string name="journal_camera">Máy ảnh</string>
+    <string name="journal_edit_goal">Sửa mục tiêu</string>
+    <string-array name="journal_weekdays">
+        <item>CN</item>
+        <item>T2</item>
+        <item>T3</item>
+        <item>T4</item>
+        <item>T5</item>
+        <item>T6</item>
+        <item>T7</item>
+    </string-array>
     <string name="journal_goal">Mục tiêu hằng ngày · %1$,d kcal</string>
     <string name="journal_no_goal">Chưa đặt mục tiêu hằng ngày</string>
     <string name="meal_details">%1$s · %2$,d kcal</string>

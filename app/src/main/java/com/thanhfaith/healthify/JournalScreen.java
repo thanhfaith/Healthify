@@ -2,10 +2,15 @@ package com.thanhfaith.healthify;
 
 import android.app.AlertDialog;
 import android.app.DatePickerDialog;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.style.RelativeSizeSpan;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -19,12 +24,16 @@ import static com.thanhfaith.healthify.JournalDatabase.Goal;
 import static com.thanhfaith.healthify.JournalDatabase.Meal;
 
 final class JournalScreen {
+    private static final Locale VIETNAMESE = Locale.forLanguageTag("vi-VN");
+
     private final MainActivity activity;
     private final JournalDatabase database;
     private final String uid;
     private String historyDay;
+    private String displayedWeek;
     private Goal goal;
     private AlertDialog dialog;
+    private DatePickerDialog datePicker;
     private boolean closed;
     private int revision;
 
@@ -37,14 +46,8 @@ final class JournalScreen {
                 editMeal(null, day(), false));
         activity.findViewById(R.id.set_goal).setOnClickListener(view -> editGoal());
         activity.findViewById(R.id.show_history).setOnClickListener(view ->
-                chooseDate(day(), value -> {
-                    this.historyDay = value;
-                    refresh();
-                }));
-        activity.findViewById(R.id.show_today).setOnClickListener(view -> {
-            this.historyDay = null;
-            refresh();
-        });
+                chooseDate(day(), this::selectDay));
+        activity.findViewById(R.id.show_today).setOnClickListener(view -> selectDay(todayKey()));
     }
 
     String historyDay() {
@@ -52,7 +55,7 @@ final class JournalScreen {
     }
 
     String day() {
-        return historyDay == null ? dayKey(Calendar.getInstance(Locale.ROOT)) : historyDay;
+        return historyDay == null ? todayKey() : historyDay;
     }
 
     void close() {
@@ -60,20 +63,33 @@ final class JournalScreen {
         if (dialog != null) {
             dialog.dismiss();
         }
+        if (datePicker != null) {
+            datePicker.dismiss();
+        }
+    }
+
+    private void selectDay(String day) {
+        historyDay = day.equals(todayKey()) ? null : day;
+        refresh();
     }
 
     void refresh() {
         String day = day();
+        boolean viewingToday = day.equals(todayKey());
         int load = ++revision;
         TextView status = activity.findViewById(R.id.meal_list_status);
         ((TextView) activity.findViewById(R.id.journal_title))
-                .setText(historyDay == null ? R.string.today : R.string.history);
-        ((TextView) activity.findViewById(R.id.journal_day)).setText(dayLabel(day));
+                .setText(viewingToday ? R.string.today : R.string.history);
+        Calendar date = calendarFor(day);
+        ((TextView) activity.findViewById(R.id.journal_day)).setText(
+                new SimpleDateFormat("EEEE, dd/MM/yyyy", VIETNAMESE).format(date.getTime()));
         activity.findViewById(R.id.show_today)
-                .setVisibility(historyDay == null ? View.GONE : View.VISIBLE);
+                .setVisibility(viewingToday ? View.GONE : View.VISIBLE);
+        renderWeek(day, date);
         ((LinearLayout) activity.findViewById(R.id.meal_list)).removeAllViews();
-        ((TextView) activity.findViewById(R.id.journal_total)).setText("");
+        ((TextView) activity.findViewById(R.id.journal_total)).setText(R.string.journal_total_pending);
         ((TextView) activity.findViewById(R.id.journal_goal)).setText("");
+        activity.findViewById(R.id.journal_goal_progress).setVisibility(View.GONE);
         activity.findViewById(R.id.set_goal).setEnabled(false);
         status.setVisibility(View.VISIBLE);
         status.setText(R.string.journal_loading);
@@ -97,6 +113,50 @@ final class JournalScreen {
         });
     }
 
+    private void renderWeek(String selectedDay, Calendar date) {
+        HorizontalScrollView strip = activity.findViewById(R.id.journal_week);
+        LinearLayout days = activity.findViewById(R.id.journal_week_days);
+        int daysSinceMonday = (date.get(Calendar.DAY_OF_WEEK) + 5) % 7;
+        date.add(Calendar.DAY_OF_MONTH, -daysSinceMonday);
+        String monday = dayKey(date);
+        if (!monday.equals(displayedWeek)) {
+            displayedWeek = monday;
+            days.removeAllViews();
+            String[] weekdayLabels = activity.getResources().getStringArray(R.array.journal_weekdays);
+            SimpleDateFormat accessibleDate = new SimpleDateFormat("EEEE, dd/MM/yyyy", VIETNAMESE);
+
+            for (int offset = 0; offset < 7; offset++) {
+                String key = dayKey(date);
+                String weekday = weekdayLabels[date.get(Calendar.DAY_OF_WEEK) - 1];
+                SpannableString label = new SpannableString(
+                        weekday + "\n" + date.get(Calendar.DAY_OF_MONTH));
+                label.setSpan(new RelativeSizeSpan(1.4f), weekday.length() + 1, label.length(),
+                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                Button button = (Button) activity.getLayoutInflater()
+                        .inflate(R.layout.journal_day_button, days, false);
+                button.setText(label);
+                button.setContentDescription(accessibleDate.format(date.getTime()));
+                button.setTag(key);
+                button.setOnClickListener(view -> selectDay(key));
+                days.addView(button);
+                date.add(Calendar.DAY_OF_MONTH, 1);
+            }
+        }
+        for (int i = 0; i < days.getChildCount(); i++) {
+            View button = days.getChildAt(i);
+            boolean selected = selectedDay.equals(button.getTag());
+            button.setSelected(selected);
+            if (selected) {
+                strip.post(() -> {
+                    if (button.isSelected() && button.getParent() == days) {
+                        int center = button.getLeft() + button.getWidth() / 2;
+                        strip.smoothScrollTo(center - strip.getWidth() / 2, 0);
+                    }
+                });
+            }
+        }
+    }
+
     private void render(Snapshot snapshot) {
         TextView status = activity.findViewById(R.id.meal_list_status);
         status.setText(R.string.journal_empty);
@@ -107,7 +167,15 @@ final class JournalScreen {
         ((TextView) activity.findViewById(R.id.journal_goal)).setText(goal == null
                 ? activity.getString(R.string.journal_no_goal)
                 : activity.getString(R.string.journal_goal, goal.calories));
-        activity.findViewById(R.id.set_goal).setEnabled(true);
+        Button setGoal = activity.findViewById(R.id.set_goal);
+        setGoal.setText(goal == null ? R.string.set_goal : R.string.journal_edit_goal);
+        setGoal.setEnabled(true);
+        ProgressBar progress = activity.findViewById(R.id.journal_goal_progress);
+        if (goal != null) {
+            progress.setMax(goal.calories);
+            progress.setProgress((int) Math.min(snapshot.total, goal.calories));
+            progress.setVisibility(View.VISIBLE);
+        }
 
         LinearLayout list = activity.findViewById(R.id.meal_list);
         for (Meal meal : snapshot.meals) {
@@ -251,14 +319,27 @@ final class JournalScreen {
     }
 
     private void chooseDate(String day, DateSelected onSelected) {
-        String[] date = day.split("-");
-        new DatePickerDialog(activity, (view, year, month, dateOfMonth) -> {
+        Calendar date = calendarFor(day);
+        datePicker = new DatePickerDialog(activity, (view, year, month, dateOfMonth) -> {
             if (active()) {
                 onSelected.accept(String.format(Locale.ROOT, "%04d-%02d-%02d",
                         year, month + 1, dateOfMonth));
             }
-        }, Integer.parseInt(date[0]), Integer.parseInt(date[1]) - 1,
-                Integer.parseInt(date[2])).show();
+        }, date.get(Calendar.YEAR), date.get(Calendar.MONTH), date.get(Calendar.DAY_OF_MONTH));
+        datePicker.show();
+    }
+
+    private static Calendar calendarFor(String day) {
+        String[] parts = day.split("-");
+        Calendar date = Calendar.getInstance(Locale.ROOT);
+        date.clear();
+        date.set(Integer.parseInt(parts[0]), Integer.parseInt(parts[1]) - 1,
+                Integer.parseInt(parts[2]));
+        return date;
+    }
+
+    private static String todayKey() {
+        return dayKey(Calendar.getInstance(Locale.ROOT));
     }
 
     private static String dayKey(Calendar day) {

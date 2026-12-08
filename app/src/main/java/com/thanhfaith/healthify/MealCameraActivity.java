@@ -14,7 +14,6 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.activity.ComponentActivity;
-import androidx.activity.EdgeToEdge;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
@@ -100,7 +99,7 @@ public class MealCameraActivity extends ComponentActivity {
             return;
         }
         state = new ViewModelProvider(this).get(CameraState.class);
-        EdgeToEdge.enable(this);
+        MainActivity.enableLightSystemBars(this);
         setContentView(R.layout.activity_meal_camera);
         MainActivity.applyInsets(findViewById(R.id.screen));
         preview = findViewById(R.id.camera_preview);
