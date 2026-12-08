@@ -108,6 +108,12 @@ public class MainActivity extends ComponentActivity {
         if (request.pending != null) {
             observe(request.pending);
         }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        renderSession(auth == null ? null : auth.getCurrentUser());
         if (journal != null) {
             journal.refresh();
         }
@@ -141,7 +147,7 @@ public class MainActivity extends ComponentActivity {
 
     boolean hasSession(String uid) {
         FirebaseUser user = auth == null ? null : auth.getCurrentUser();
-        return user != null && uid.equals(user.getUid());
+        return user != null && user.getUid().equals(uid);
     }
 
     static void applyInsets(View screen) {
@@ -307,9 +313,15 @@ public class MainActivity extends ComponentActivity {
                 new Intent(this, MealCameraActivity.class)
                         .putExtra(MealCameraActivity.UID, shownUid)
                         .putExtra(MealCameraActivity.DAY, journal.day())));
-        findViewById(R.id.logout).setOnClickListener(view -> {
-            auth.signOut();
-            renderSession(null);
-        });
+        findViewById(R.id.open_settings).setOnClickListener(view -> openSettings(false));
+        findViewById(R.id.set_goal).setOnClickListener(view -> openSettings(true));
+    }
+
+    private void openSettings(boolean openGoal) {
+        if (hasSession(shownUid)) {
+            startActivity(new Intent(this, SettingsActivity.class)
+                    .putExtra(SettingsActivity.UID, shownUid)
+                    .putExtra(SettingsActivity.OPEN_GOAL, openGoal));
+        }
     }
 }

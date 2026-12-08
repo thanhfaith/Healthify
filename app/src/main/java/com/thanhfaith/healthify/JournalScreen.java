@@ -38,7 +38,6 @@ final class JournalScreen {
     private final String uid;
     private String historyDay;
     private String displayedWeek;
-    private Goal goal;
     private AlertDialog dialog;
     private DatePickerDialog datePicker;
     private boolean closed;
@@ -51,7 +50,6 @@ final class JournalScreen {
         database = JournalDatabase.open(activity);
         activity.findViewById(R.id.add_meal).setOnClickListener(view ->
                 editMeal(null, day(), null, false));
-        activity.findViewById(R.id.set_goal).setOnClickListener(view -> editGoal());
         activity.findViewById(R.id.show_history).setOnClickListener(view ->
                 chooseDate(day(), this::selectDay));
         activity.findViewById(R.id.show_today).setOnClickListener(view -> selectDay(todayKey()));
@@ -170,7 +168,7 @@ final class JournalScreen {
         status.setVisibility(snapshot.meals.isEmpty() ? View.VISIBLE : View.GONE);
         ((TextView) activity.findViewById(R.id.journal_total))
                 .setText(activity.getString(R.string.journal_total, snapshot.total));
-        goal = snapshot.goal;
+        Goal goal = snapshot.goal;
         ((TextView) activity.findViewById(R.id.journal_goal)).setText(goal == null
                 ? activity.getString(R.string.journal_no_goal)
                 : activity.getString(R.string.journal_goal, goal.calories));
@@ -335,28 +333,6 @@ final class JournalScreen {
             public void onNothingSelected(AdapterView<?> parent) {}
         });
         return categories;
-    }
-
-    private void editGoal() {
-        View form = activity.getLayoutInflater().inflate(R.layout.dialog_goal, null);
-        EditText calories = form.findViewById(R.id.goal_input);
-        if (goal != null) {
-            calories.setText(String.valueOf(goal.calories));
-        }
-        AlertDialog editor = showDialog(new AlertDialog.Builder(activity)
-                .setTitle(R.string.set_goal).setView(form)
-                .setNegativeButton(R.string.cancel, null)
-                .setPositiveButton(R.string.save, null));
-        editor.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
-            Goal changed = new Goal();
-            changed.uid = uid;
-            changed.calories = readCalories(calories);
-            if (changed.calories <= 0) {
-                calories.setError(activity.getString(R.string.invalid_goal_calories));
-                return;
-            }
-            write(editor, () -> database.journal().saveGoal(changed));
-        });
     }
 
     private void confirmDelete(Meal meal) {
