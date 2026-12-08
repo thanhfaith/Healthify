@@ -48,8 +48,10 @@ public class MainActivity extends ComponentActivity {
     private Button switchForm;
     private TextView authStatus;
 
-    private final FirebaseAuth.AuthStateListener authListener = session ->
-            renderSession(session.getCurrentUser());
+    private final FirebaseAuth.AuthStateListener authListener = session -> {
+        renderSession(session.getCurrentUser());
+        ReminderSchedule.sync(this);
+    };
 
     private final ActivityResultLauncher<Intent> weeklyOverview = registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(), result -> {
@@ -129,6 +131,16 @@ public class MainActivity extends ComponentActivity {
         renderSession(auth == null ? null : auth.getCurrentUser());
         if (journal != null) {
             journal.refresh();
+        }
+        ReminderSchedule.sync(this);
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        if (ReminderSchedule.OPEN_TODAY.equals(intent.getAction())
+                && journal != null && hasSession(intent.getStringExtra(ReminderSchedule.UID))) {
+            journal.selectDay(JournalScreen.todayKey());
         }
     }
 

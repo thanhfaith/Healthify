@@ -28,6 +28,16 @@
     <string name="history">Lịch sử</string>
     <string name="set_goal">Đặt mục tiêu</string>
     <string name="settings">Cài đặt</string>
+    <string name="reminders_title">Nhắc nhở</string>
+    <string name="reminder_morning">Buổi sáng</string>
+    <string name="reminder_afternoon">Buổi chiều</string>
+    <string name="reminder_evening">Buổi tối</string>
+    <string name="reminders_time_label">Đổi giờ %1$s, hiện là %2$s</string>
+    <string name="reminders_permission_needed">Thông báo nhắc nhở đang bị chặn. Bật thông báo để nhận lời nhắc.</string>
+    <string name="reminders_enable_notifications">Bật thông báo</string>
+    <string name="reminders_delivery_note">Android có thể gửi lời nhắc muộn hơn giờ đã chọn.</string>
+    <string name="reminders_channel_name">Nhắc ghi nhật ký</string>
+    <string name="reminder_notification_body">%1$s · Mở Healthify để ghi nhật ký hôm nay.</string>
     <string name="back">Quay lại</string>
     <string name="progress_title">Tiến trình</string>
     <string name="weekly_title">Tổng quan tuần</string>

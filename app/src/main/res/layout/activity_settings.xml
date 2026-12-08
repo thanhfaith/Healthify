@@ -135,6 +135,21 @@
                     android:text="@string/settings_water_unit" />
             </LinearLayout>
 
+            <Button
+                android:id="@+id/open_reminders"
+                style="@style/HealthifyTextButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/journal_card"
+                android:foreground="?android:attr/selectableItemBackground"
+                android:gravity="start|center_vertical"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:text="@string/reminders_title"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

@@ -378,7 +378,7 @@ final class JournalScreen {
         return date;
     }
 
-    private static String todayKey() {
+    static String todayKey() {
         return dayKey(Calendar.getInstance(Locale.ROOT));
     }
 

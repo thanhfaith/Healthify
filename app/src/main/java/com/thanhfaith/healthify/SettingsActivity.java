@@ -1,5 +1,6 @@
 package com.thanhfaith.healthify;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
@@ -73,6 +74,12 @@ public class SettingsActivity extends ComponentActivity {
             }
         });
         findViewById(R.id.open_daily_goal).setOnClickListener(view -> showEditor(true));
+        findViewById(R.id.open_reminders).setOnClickListener(view -> {
+            if (hasSession()) {
+                startActivity(new Intent(this, RemindersActivity.class)
+                        .putExtra(RemindersActivity.UID, uid));
+            }
+        });
         findViewById(R.id.save_daily_goal).setOnClickListener(view -> submitGoal());
         Switch waterToggle = findViewById(R.id.settings_water_enabled);
         waterToggle.setOnCheckedChangeListener((button, enabled) -> {
@@ -97,6 +104,7 @@ public class SettingsActivity extends ComponentActivity {
         findViewById(R.id.logout).setOnClickListener(view -> {
             if (hasSession()) {
                 auth.signOut();
+                ReminderSchedule.sync(this);
             }
             finish();
         });
