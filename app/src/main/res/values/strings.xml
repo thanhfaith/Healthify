@@ -28,6 +28,16 @@
     <string name="history">Lịch sử</string>
     <string name="set_goal">Đặt mục tiêu</string>
     <string name="add_meal">Thêm bữa ăn</string>
+    <string name="meal_category">Nhóm bữa</string>
+    <string name="meal_category_prompt">Chọn nhóm bữa</string>
+    <string name="meal_category_required">Hãy chọn nhóm bữa để lưu món này.</string>
+    <string name="meal_breakfast">Bữa sáng</string>
+    <string name="meal_lunch">Bữa trưa</string>
+    <string name="meal_dinner">Bữa tối</string>
+    <string name="meal_snack">Bữa phụ</string>
+    <string name="meal_unclassified">Chưa phân loại</string>
+    <string name="meal_group_add_symbol" translatable="false">+</string>
+    <string name="meal_group_add">Thêm món vào %1$s</string>
     <string name="open_camera">Chụp ảnh món ăn</string>
     <string name="edit">Sửa</string>
     <string name="delete">Xóa</string>

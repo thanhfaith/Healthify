@@ -12,6 +12,24 @@
         android:paddingBottom="12dp">
         <TextView
             style="@style/HealthifyLabel"
+            android:labelFor="@id/form_category"
+            android:text="@string/meal_category" />
+        <Spinner
+            android:id="@+id/form_category"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:spinnerMode="dropdown" />
+        <TextView
+            android:id="@+id/form_category_error"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:accessibilityLiveRegion="polite"
+            android:text="@string/meal_category_required"
+            android:textColor="@color/error"
+            android:visibility="gone" />
+        <TextView
+            style="@style/HealthifyLabel"
             android:labelFor="@id/form_name"
             android:text="@string/food_name" />
         <EditText

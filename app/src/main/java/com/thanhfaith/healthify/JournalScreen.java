@@ -6,17 +6,24 @@ import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.style.RelativeSizeSpan;
 import android.view.View;
+import android.widget.AdapterView;
+import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
+import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.core.view.ViewCompat;
+
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
 
@@ -43,7 +50,7 @@ final class JournalScreen {
         this.historyDay = historyDay;
         database = JournalDatabase.open(activity);
         activity.findViewById(R.id.add_meal).setOnClickListener(view ->
-                editMeal(null, day(), false));
+                editMeal(null, day(), null, false));
         activity.findViewById(R.id.set_goal).setOnClickListener(view -> editGoal());
         activity.findViewById(R.id.show_history).setOnClickListener(view ->
                 chooseDate(day(), this::selectDay));
@@ -100,7 +107,7 @@ final class JournalScreen {
                         database.journal().total(uid, day), database.journal().goal(uid)));
                 activity.runOnUiThread(() -> {
                     if (active() && revision == load) {
-                        render(snapshot);
+                        render(snapshot, day);
                     }
                 });
             } catch (RuntimeException error) {
@@ -157,7 +164,7 @@ final class JournalScreen {
         }
     }
 
-    private void render(Snapshot snapshot) {
+    private void render(Snapshot snapshot, String day) {
         TextView status = activity.findViewById(R.id.meal_list_status);
         status.setText(R.string.journal_empty);
         status.setVisibility(snapshot.meals.isEmpty() ? View.VISIBLE : View.GONE);
@@ -177,21 +184,62 @@ final class JournalScreen {
             progress.setVisibility(View.VISIBLE);
         }
 
-        LinearLayout list = activity.findViewById(R.id.meal_list);
+        EnumMap<MealCategory, List<Meal>> grouped = new EnumMap<>(MealCategory.class);
+        for (MealCategory category : MealCategory.values()) {
+            grouped.put(category, new ArrayList<>());
+        }
         for (Meal meal : snapshot.meals) {
-            View row = activity.getLayoutInflater().inflate(R.layout.meal_row, list, false);
+            grouped.get(MealCategory.fromStoredValue(meal.category)).add(meal);
+        }
+        LinearLayout list = activity.findViewById(R.id.meal_list);
+        for (MealCategory category : MealCategory.values()) {
+            List<Meal> meals = grouped.get(category);
+            if (category != MealCategory.UNCLASSIFIED || !meals.isEmpty()) {
+                renderGroup(list, category, meals, day);
+            }
+        }
+    }
+
+    private void renderGroup(LinearLayout list, MealCategory category, List<Meal> meals, String day) {
+        View group = activity.getLayoutInflater().inflate(R.layout.meal_group, list, false);
+        String label = activity.getString(category.label);
+        TextView title = group.findViewById(R.id.meal_group_title);
+        title.setText(label);
+        ViewCompat.setAccessibilityHeading(title, true);
+        Button add = group.findViewById(R.id.add_group_meal);
+        if (category == MealCategory.UNCLASSIFIED) {
+            add.setVisibility(View.GONE);
+        } else {
+            add.setContentDescription(activity.getString(R.string.meal_group_add, label));
+            add.setOnClickListener(view -> editMeal(null, day, category, false));
+        }
+
+        LinearLayout items = group.findViewById(R.id.meal_group_items);
+        long total = 0;
+        for (Meal meal : meals) {
+            total += meal.calories;
+            View row = activity.getLayoutInflater().inflate(R.layout.meal_row, items, false);
             ((TextView) row.findViewById(R.id.meal_name)).setText(meal.name);
             ((TextView) row.findViewById(R.id.meal_details))
                     .setText(activity.getString(R.string.meal_details, meal.portion, meal.calories));
             row.findViewById(R.id.edit_meal).setOnClickListener(view ->
-                    editMeal(meal, meal.day, false));
+                    editMeal(meal, meal.day, category, false));
             row.findViewById(R.id.delete_meal).setOnClickListener(view -> confirmDelete(meal));
-            list.addView(row);
+            items.addView(row);
         }
+        if (!meals.isEmpty()) {
+            TextView subtotal = group.findViewById(R.id.meal_group_total);
+            subtotal.setText(activity.getString(R.string.journal_total, total));
+            subtotal.setVisibility(View.VISIBLE);
+        }
+        list.addView(group);
     }
 
-    void editMeal(Meal meal, String initialDay, boolean estimate) {
+    void editMeal(Meal meal, String initialDay, MealCategory initialCategory, boolean estimate) {
         View form = activity.getLayoutInflater().inflate(R.layout.dialog_meal, null);
+        Spinner category = form.findViewById(R.id.form_category);
+        TextView categoryError = form.findViewById(R.id.form_category_error);
+        List<MealCategory> categories = configureCategoryPicker(category, categoryError, initialCategory);
         EditText name = form.findViewById(R.id.form_name);
         EditText portion = form.findViewById(R.id.form_portion);
         EditText calories = form.findViewById(R.id.form_calories);
@@ -238,15 +286,55 @@ final class JournalScreen {
                 calories.setError(activity.getString(R.string.invalid_meal_calories));
                 return;
             }
+            int position = category.getSelectedItemPosition();
+            MealCategory selectedCategory = position >= 0 ? categories.get(position) : null;
+            if (selectedCategory == null) {
+                categoryError.setVisibility(View.VISIBLE);
+                category.requestFocus();
+                return;
+            }
+            changed.category = selectedCategory.name();
             write(editor, () -> {
                 if (id == 0) {
                     database.journal().insert(changed);
                 } else {
                     database.journal().edit(uid, id, changed.day, changed.name,
-                            changed.portion, changed.calories);
+                            changed.portion, changed.calories, changed.category);
                 }
             });
         });
+    }
+
+    private List<MealCategory> configureCategoryPicker(Spinner picker, View error,
+                                                       MealCategory initialCategory) {
+        List<MealCategory> categories = new ArrayList<>();
+        List<String> labels = new ArrayList<>();
+        if (initialCategory == null) {
+            categories.add(null);
+            labels.add(activity.getString(R.string.meal_category_prompt));
+        }
+        for (MealCategory category : MealCategory.values()) {
+            if (category != MealCategory.UNCLASSIFIED || category == initialCategory) {
+                categories.add(category);
+                labels.add(activity.getString(category.label));
+            }
+        }
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(activity, android.R.layout.simple_spinner_item, labels);
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        picker.setAdapter(adapter);
+        picker.setSelection(categories.indexOf(initialCategory));
+        picker.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                if (categories.get(position) != null) {
+                    error.setVisibility(View.GONE);
+                }
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {}
+        });
+        return categories;
     }
 
     private void editGoal() {

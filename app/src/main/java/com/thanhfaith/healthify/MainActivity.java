@@ -69,7 +69,7 @@ public class MainActivity extends ComponentActivity {
                     estimate.portion = data.getStringExtra(MealCameraActivity.PORTION);
                     estimate.calories = data.getIntExtra(MealCameraActivity.CALORIES, 0);
                 }
-                journal.editMeal(estimate, day, estimate != null);
+                journal.editMeal(estimate, day, null, estimate != null);
             });
 
     public static final class AuthRequest extends ViewModel {
