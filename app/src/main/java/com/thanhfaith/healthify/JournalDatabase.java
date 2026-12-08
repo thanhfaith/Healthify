@@ -22,8 +22,8 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 @Database(entities = {JournalDatabase.Meal.class, JournalDatabase.Goal.class,
-        JournalDatabase.WaterPreference.class, JournalDatabase.WaterEntry.class},
-        version = 3, exportSchema = false)
+        JournalDatabase.WaterPreference.class, JournalDatabase.WaterEntry.class,
+        JournalDatabase.Workout.class}, version = 4, exportSchema = false)
 public abstract class JournalDatabase extends RoomDatabase {
     static final ExecutorService IO = Executors.newSingleThreadExecutor();
     private static final Migration MIGRATION_1_2 = new Migration(1, 2) {
@@ -43,13 +43,23 @@ public abstract class JournalDatabase extends RoomDatabase {
             database.execSQL("CREATE INDEX index_water_entries_uid_day ON water_entries (uid, day)");
         }
     };
+    private static final Migration MIGRATION_3_4 = new Migration(3, 4) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase database) {
+            database.execSQL("CREATE TABLE workouts "
+                    + "(id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, uid TEXT NOT NULL, "
+                    + "day TEXT NOT NULL, name TEXT NOT NULL, minutes INTEGER NOT NULL, "
+                    + "meters INTEGER NOT NULL, calories INTEGER NOT NULL)");
+            database.execSQL("CREATE INDEX index_workouts_uid_day ON workouts (uid, day)");
+        }
+    };
     private static JournalDatabase instance;
 
     static synchronized JournalDatabase open(Context context) {
         if (instance == null) {
             instance = Room.databaseBuilder(context.getApplicationContext(),
                             JournalDatabase.class, "healthify.db")
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                     .build();
         }
         return instance;
@@ -57,6 +67,7 @@ public abstract class JournalDatabase extends RoomDatabase {
 
     abstract JournalDao journal();
     abstract WaterDao water();
+    abstract WorkoutDao workouts();
 
     @Entity(tableName = "meals", indices = @Index({"uid", "day"}))
     public static class Meal {
@@ -88,6 +99,33 @@ public abstract class JournalDatabase extends RoomDatabase {
         @NonNull public String uid = "";
         @NonNull public String day = "";
         public int milliliters;
+    }
+
+    @Entity(tableName = "workouts", indices = @Index({"uid", "day"}))
+    public static class Workout {
+        @PrimaryKey(autoGenerate = true) public long id;
+        @NonNull public String uid = "";
+        @NonNull public String day = "";
+        @NonNull public String name = "";
+        public int minutes;
+        public int meters;
+        public int calories;
+    }
+
+    @Dao
+    public interface WorkoutDao {
+        @Query("SELECT * FROM workouts WHERE uid = :uid AND day = :day ORDER BY id DESC")
+        List<Workout> entries(String uid, String day);
+
+        @Insert
+        void insert(Workout workout);
+
+        @Query("UPDATE workouts SET day = :day, name = :name, minutes = :minutes, "
+                + "meters = :meters, calories = :calories WHERE uid = :uid AND id = :id")
+        void edit(String uid, long id, String day, String name, int minutes, int meters, int calories);
+
+        @Query("DELETE FROM workouts WHERE uid = :uid AND id = :id")
+        void delete(String uid, long id);
     }
 
     @Dao

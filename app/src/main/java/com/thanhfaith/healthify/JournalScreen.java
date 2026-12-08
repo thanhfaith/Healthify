@@ -36,6 +36,7 @@ final class JournalScreen {
     private final MainActivity activity;
     private final JournalDatabase database;
     private final WaterJournal water;
+    private final WorkoutJournal workouts;
     private final String uid;
     private String historyDay;
     private String displayedWeek;
@@ -50,6 +51,7 @@ final class JournalScreen {
         this.historyDay = historyDay;
         database = JournalDatabase.open(activity);
         water = new WaterJournal(activity, this, database.water(), uid);
+        workouts = new WorkoutJournal(activity, this, database.workouts(), uid);
         activity.findViewById(R.id.add_meal).setOnClickListener(view ->
                 editMeal(null, day(), null, false));
         activity.findViewById(R.id.show_history).setOnClickListener(view ->
@@ -94,9 +96,12 @@ final class JournalScreen {
                 .setVisibility(viewingToday ? View.GONE : View.VISIBLE);
         renderWeek(day, date);
         water.prepareForDay(day);
+        workouts.clear();
         ((LinearLayout) activity.findViewById(R.id.meal_list)).removeAllViews();
         ((TextView) activity.findViewById(R.id.journal_total)).setText(R.string.journal_total_pending);
         ((TextView) activity.findViewById(R.id.journal_goal)).setText("");
+        activity.findViewById(R.id.journal_workout_burned).setVisibility(View.GONE);
+        activity.findViewById(R.id.journal_remaining).setVisibility(View.GONE);
         activity.findViewById(R.id.journal_goal_progress).setVisibility(View.GONE);
         activity.findViewById(R.id.set_goal).setEnabled(false);
         status.setVisibility(View.VISIBLE);
@@ -106,7 +111,7 @@ final class JournalScreen {
                 Snapshot snapshot = database.runInTransaction(() -> new Snapshot(
                         database.journal().meals(uid, day),
                         database.journal().total(uid, day), database.journal().goal(uid),
-                        water.read(day)));
+                        water.read(day), workouts.read(day)));
                 activity.runOnUiThread(() -> {
                     if (active() && revision == load) {
                         render(snapshot, day);
@@ -168,11 +173,16 @@ final class JournalScreen {
 
     private void render(Snapshot snapshot, String day) {
         water.render(snapshot.water);
+        workouts.render(snapshot.workouts);
         TextView status = activity.findViewById(R.id.meal_list_status);
         status.setText(R.string.journal_empty);
         status.setVisibility(snapshot.meals.isEmpty() ? View.VISIBLE : View.GONE);
         ((TextView) activity.findViewById(R.id.journal_total))
                 .setText(activity.getString(R.string.journal_total, snapshot.total));
+        TextView burned = activity.findViewById(R.id.journal_workout_burned);
+        burned.setText(activity.getString(R.string.journal_burned,
+                activity.getString(R.string.journal_total, snapshot.workouts.burned())));
+        burned.setVisibility(View.VISIBLE);
         Goal goal = snapshot.goal;
         ((TextView) activity.findViewById(R.id.journal_goal)).setText(goal == null
                 ? activity.getString(R.string.journal_no_goal)
@@ -182,8 +192,16 @@ final class JournalScreen {
         setGoal.setEnabled(true);
         ProgressBar progress = activity.findViewById(R.id.journal_goal_progress);
         if (goal != null) {
+            long net = snapshot.total - snapshot.workouts.burned();
+            long remaining = goal.calories - net;
+            TextView balance = activity.findViewById(R.id.journal_remaining);
+            int balanceLabel = remaining < 0 ? R.string.journal_over_goal : R.string.journal_remaining;
+            balance.setText(activity.getString(balanceLabel,
+                    activity.getString(R.string.journal_total, Math.abs(remaining))));
+            balance.setTextColor(activity.getColor(remaining < 0 ? R.color.error : R.color.primary));
+            balance.setVisibility(View.VISIBLE);
             progress.setMax(goal.calories);
-            progress.setProgress((int) Math.min(snapshot.total, goal.calories));
+            progress.setProgress((int) Math.max(0, Math.min(net, goal.calories)));
             progress.setVisibility(View.VISIBLE);
         }
 
@@ -247,12 +265,7 @@ final class JournalScreen {
         EditText portion = form.findViewById(R.id.form_portion);
         EditText calories = form.findViewById(R.id.form_calories);
         Button dayButton = form.findViewById(R.id.form_day);
-        dayButton.setTag(initialDay);
-        dayButton.setText(dayLabel(initialDay));
-        dayButton.setOnClickListener(view -> chooseDate((String) dayButton.getTag(), selected -> {
-            dayButton.setTag(selected);
-            dayButton.setText(dayLabel(selected));
-        }));
+        bindDateField(dayButton, initialDay);
 
         if (meal != null) {
             name.setText(meal.name);
@@ -401,6 +414,15 @@ final class JournalScreen {
         return !closed && !activity.isFinishing() && activity.hasSession(uid);
     }
 
+    void bindDateField(Button button, String day) {
+        button.setTag(day);
+        button.setText(dayLabel(day));
+        button.setOnClickListener(view -> chooseDate((String) button.getTag(), selected -> {
+            button.setTag(selected);
+            button.setText(dayLabel(selected));
+        }));
+    }
+
     private void chooseDate(String day, DateSelected onSelected) {
         Calendar date = calendarFor(day);
         datePicker = new DatePickerDialog(activity, (view, year, month, dateOfMonth) -> {
@@ -447,7 +469,8 @@ final class JournalScreen {
         }
     }
 
-    private record Snapshot(List<Meal> meals, long total, Goal goal, WaterJournal.Day water) {}
+    private record Snapshot(List<Meal> meals, long total, Goal goal, WaterJournal.Day water,
+                            WorkoutJournal.Day workouts) {}
 
     private interface DateSelected {
         void accept(String day);

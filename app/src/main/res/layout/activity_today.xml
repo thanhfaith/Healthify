@@ -125,6 +125,15 @@
                     android:textSize="36sp"
                     android:textStyle="bold" />
 
+                <TextView
+                    android:id="@+id/journal_workout_burned"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:textColor="@color/muted"
+                    android:textSize="14sp"
+                    android:visibility="gone" />
+
                 <ProgressBar
                     android:id="@+id/journal_goal_progress"
                     style="?android:attr/progressBarStyleHorizontal"
@@ -143,6 +152,16 @@
                     android:layout_height="wrap_content"
                     android:textColor="@color/muted"
                     android:textSize="14sp" />
+
+                <TextView
+                    android:id="@+id/journal_remaining"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:textColor="@color/primary"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
 
                 <Button
                     android:id="@+id/set_goal"
@@ -181,6 +200,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical" />
+            <include layout="@layout/journal_workouts" />
         </LinearLayout>
     </ScrollView>
 
