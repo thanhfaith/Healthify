@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingStart="20dp"
+    android:paddingEnd="20dp"
+    android:paddingBottom="8dp">
+
+    <TextView
+        style="@style/HealthifyLabel"
+        android:labelFor="@id/water_input"
+        android:text="@string/water_volume_label" />
+
+    <EditText
+        android:id="@+id/water_input"
+        style="@style/HealthifyInput"
+        android:importantForAutofill="no"
+        android:imeOptions="actionDone"
+        android:inputType="number"
+        android:maxLength="5" />
+</LinearLayout>

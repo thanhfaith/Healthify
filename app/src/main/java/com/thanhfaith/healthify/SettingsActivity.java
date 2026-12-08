@@ -7,6 +7,7 @@ import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ScrollView;
+import android.widget.Switch;
 import android.widget.TextView;
 
 import androidx.activity.ComponentActivity;
@@ -28,7 +29,8 @@ public class SettingsActivity extends ComponentActivity {
     private boolean editing;
     private boolean inputPrepared;
     private JournalDatabase.JournalDao journal;
-    private GoalState model;
+    private JournalDatabase.WaterDao water;
+    private SettingsState model;
     private EditText input;
 
     private final FirebaseAuth.AuthStateListener sessionListener = auth -> {
@@ -49,8 +51,10 @@ public class SettingsActivity extends ComponentActivity {
 
         directToGoal = getIntent().getBooleanExtra(OPEN_GOAL, false);
         editing = state == null ? directToGoal : state.getBoolean("editing");
-        journal = JournalDatabase.open(this).journal();
-        model = new ViewModelProvider(this).get(GoalState.class);
+        JournalDatabase database = JournalDatabase.open(this);
+        journal = database.journal();
+        water = database.water();
+        model = new ViewModelProvider(this).get(SettingsState.class);
 
         MainActivity.enableLightSystemBars(this);
         setContentView(R.layout.activity_settings);
@@ -70,6 +74,17 @@ public class SettingsActivity extends ComponentActivity {
         });
         findViewById(R.id.open_daily_goal).setOnClickListener(view -> showEditor(true));
         findViewById(R.id.save_daily_goal).setOnClickListener(view -> submitGoal());
+        Switch waterToggle = findViewById(R.id.settings_water_enabled);
+        waterToggle.setOnCheckedChangeListener((button, enabled) -> {
+            if (button.isEnabled() && hasSession()) {
+                model.saveWater(water, uid, enabled);
+            }
+        });
+        findViewById(R.id.settings_water_retry).setOnClickListener(view -> {
+            if (hasSession()) {
+                model.loadWater(water, uid);
+            }
+        });
         input.setOnEditorActionListener((view, action, event) -> {
             if (action != EditorInfo.IME_ACTION_DONE) {
                 return false;
@@ -88,8 +103,12 @@ public class SettingsActivity extends ComponentActivity {
 
         updatePanel();
         model.goal.observe(this, this::render);
+        model.water.observe(this, this::renderWater);
         if (model.goal.getValue() == null) {
             model.load(journal, uid);
+        }
+        if (model.water.getValue() == null) {
+            model.loadWater(water, uid);
         }
     }
 
@@ -206,6 +225,32 @@ public class SettingsActivity extends ComponentActivity {
         });
     }
 
+    private void renderWater(WaterSetting state) {
+        if (isFinishing() || !hasSession()) {
+            return;
+        }
+        Switch toggle = findViewById(R.id.settings_water_enabled);
+        toggle.setEnabled(false);
+        toggle.setChecked(Boolean.TRUE.equals(state.enabled));
+        toggle.setEnabled(state.enabled != null && !state.pending);
+
+        boolean loadFailed = state.enabled == null && state.failed;
+        findViewById(R.id.settings_water_retry).setVisibility(loadFailed ? View.VISIBLE : View.GONE);
+        TextView message = findViewById(R.id.settings_water_status);
+        int status = 0;
+        if (state.enabled == null) {
+            status = loadFailed ? R.string.water_settings_read_error : R.string.water_settings_loading;
+        } else if (state.pending) {
+            status = R.string.goal_saving;
+        } else if (state.failed) {
+            status = R.string.water_settings_save_error;
+        }
+        message.setVisibility(status == 0 ? View.GONE : View.VISIBLE);
+        if (status != 0) {
+            message.setText(status);
+        }
+    }
+
     private void submitGoal() {
         if (!hasSession()) {
             finish();
@@ -242,8 +287,39 @@ public class SettingsActivity extends ComponentActivity {
 
     private record GoalView(Integer calories, Status status) {}
 
-    public static final class GoalState extends ViewModel {
+    private record WaterSetting(Boolean enabled, boolean pending, boolean failed) {}
+
+    public static final class SettingsState extends ViewModel {
         private final MutableLiveData<GoalView> goal = new MutableLiveData<>();
+        private final MutableLiveData<WaterSetting> water = new MutableLiveData<>();
+
+        private void loadWater(JournalDatabase.WaterDao dao, String uid) {
+            water.setValue(new WaterSetting(null, true, false));
+            JournalDatabase.IO.execute(() -> {
+                try {
+                    water.postValue(new WaterSetting(Boolean.TRUE.equals(dao.enabled(uid)),
+                            false, false));
+                } catch (RuntimeException error) {
+                    water.postValue(new WaterSetting(null, false, true));
+                }
+            });
+        }
+
+        private void saveWater(JournalDatabase.WaterDao dao, String uid, boolean enabled) {
+            boolean previous = Boolean.TRUE.equals(water.getValue().enabled);
+            water.setValue(new WaterSetting(enabled, true, false));
+            JournalDatabase.IO.execute(() -> {
+                JournalDatabase.WaterPreference preference = new JournalDatabase.WaterPreference();
+                preference.uid = uid;
+                preference.enabled = enabled;
+                try {
+                    dao.savePreference(preference);
+                    water.postValue(new WaterSetting(enabled, false, false));
+                } catch (RuntimeException error) {
+                    water.postValue(new WaterSetting(previous, false, true));
+                }
+            });
+        }
 
         private void load(JournalDatabase.JournalDao journal, String uid) {
             goal.setValue(new GoalView(null, Status.LOADING));

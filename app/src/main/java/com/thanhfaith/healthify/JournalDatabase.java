@@ -21,8 +21,9 @@ import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-@Database(entities = {JournalDatabase.Meal.class, JournalDatabase.Goal.class},
-        version = 2, exportSchema = false)
+@Database(entities = {JournalDatabase.Meal.class, JournalDatabase.Goal.class,
+        JournalDatabase.WaterPreference.class, JournalDatabase.WaterEntry.class},
+        version = 3, exportSchema = false)
 public abstract class JournalDatabase extends RoomDatabase {
     static final ExecutorService IO = Executors.newSingleThreadExecutor();
     private static final Migration MIGRATION_1_2 = new Migration(1, 2) {
@@ -31,19 +32,31 @@ public abstract class JournalDatabase extends RoomDatabase {
             database.execSQL("ALTER TABLE meals ADD COLUMN category TEXT NOT NULL DEFAULT 'UNCLASSIFIED'");
         }
     };
+    private static final Migration MIGRATION_2_3 = new Migration(2, 3) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase database) {
+            database.execSQL("CREATE TABLE water_preferences "
+                    + "(uid TEXT NOT NULL PRIMARY KEY, enabled INTEGER NOT NULL)");
+            database.execSQL("CREATE TABLE water_entries "
+                    + "(id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, uid TEXT NOT NULL, "
+                    + "day TEXT NOT NULL, milliliters INTEGER NOT NULL)");
+            database.execSQL("CREATE INDEX index_water_entries_uid_day ON water_entries (uid, day)");
+        }
+    };
     private static JournalDatabase instance;
 
     static synchronized JournalDatabase open(Context context) {
         if (instance == null) {
             instance = Room.databaseBuilder(context.getApplicationContext(),
                             JournalDatabase.class, "healthify.db")
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                     .build();
         }
         return instance;
     }
 
     abstract JournalDao journal();
+    abstract WaterDao water();
 
     @Entity(tableName = "meals", indices = @Index({"uid", "day"}))
     public static class Meal {
@@ -61,6 +74,41 @@ public abstract class JournalDatabase extends RoomDatabase {
     public static class Goal {
         @PrimaryKey @NonNull public String uid = "";
         public int calories;
+    }
+
+    @Entity(tableName = "water_preferences")
+    public static class WaterPreference {
+        @PrimaryKey @NonNull public String uid = "";
+        public boolean enabled;
+    }
+
+    @Entity(tableName = "water_entries", indices = @Index({"uid", "day"}))
+    public static class WaterEntry {
+        @PrimaryKey(autoGenerate = true) public long id;
+        @NonNull public String uid = "";
+        @NonNull public String day = "";
+        public int milliliters;
+    }
+
+    @Dao
+    public interface WaterDao {
+        @Query("SELECT enabled FROM water_preferences WHERE uid = :uid")
+        Boolean enabled(String uid);
+
+        @Upsert
+        void savePreference(WaterPreference preference);
+
+        @Query("SELECT * FROM water_entries WHERE uid = :uid AND day = :day ORDER BY id DESC")
+        List<WaterEntry> entries(String uid, String day);
+
+        @Insert
+        void insert(WaterEntry entry);
+
+        @Query("UPDATE water_entries SET milliliters = :milliliters WHERE uid = :uid AND id = :id")
+        void edit(String uid, long id, int milliliters);
+
+        @Query("DELETE FROM water_entries WHERE uid = :uid AND id = :id")
+        void delete(String uid, long id);
     }
 
     @Dao

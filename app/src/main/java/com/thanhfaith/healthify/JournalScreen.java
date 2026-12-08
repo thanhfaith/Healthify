@@ -35,6 +35,7 @@ final class JournalScreen {
 
     private final MainActivity activity;
     private final JournalDatabase database;
+    private final WaterJournal water;
     private final String uid;
     private String historyDay;
     private String displayedWeek;
@@ -48,6 +49,7 @@ final class JournalScreen {
         this.uid = uid;
         this.historyDay = historyDay;
         database = JournalDatabase.open(activity);
+        water = new WaterJournal(activity, this, database.water(), uid);
         activity.findViewById(R.id.add_meal).setOnClickListener(view ->
                 editMeal(null, day(), null, false));
         activity.findViewById(R.id.show_history).setOnClickListener(view ->
@@ -91,6 +93,7 @@ final class JournalScreen {
         activity.findViewById(R.id.show_today)
                 .setVisibility(viewingToday ? View.GONE : View.VISIBLE);
         renderWeek(day, date);
+        water.prepareForDay(day);
         ((LinearLayout) activity.findViewById(R.id.meal_list)).removeAllViews();
         ((TextView) activity.findViewById(R.id.journal_total)).setText(R.string.journal_total_pending);
         ((TextView) activity.findViewById(R.id.journal_goal)).setText("");
@@ -102,7 +105,8 @@ final class JournalScreen {
             try {
                 Snapshot snapshot = database.runInTransaction(() -> new Snapshot(
                         database.journal().meals(uid, day),
-                        database.journal().total(uid, day), database.journal().goal(uid)));
+                        database.journal().total(uid, day), database.journal().goal(uid),
+                        water.read(day)));
                 activity.runOnUiThread(() -> {
                     if (active() && revision == load) {
                         render(snapshot, day);
@@ -163,6 +167,7 @@ final class JournalScreen {
     }
 
     private void render(Snapshot snapshot, String day) {
+        water.render(snapshot.water);
         TextView status = activity.findViewById(R.id.meal_list_status);
         status.setText(R.string.journal_empty);
         status.setVisibility(snapshot.meals.isEmpty() ? View.VISIBLE : View.GONE);
@@ -279,7 +284,7 @@ final class JournalScreen {
                 portion.setError(activity.getString(R.string.required));
                 return;
             }
-            changed.calories = readCalories(calories);
+            changed.calories = readQuantity(calories);
             if (changed.calories < 0) {
                 calories.setError(activity.getString(R.string.invalid_meal_calories));
                 return;
@@ -344,33 +349,47 @@ final class JournalScreen {
                 write(confirmation, () -> database.journal().delete(uid, meal.id)));
     }
 
-    private AlertDialog showDialog(AlertDialog.Builder builder) {
+    AlertDialog showDialog(AlertDialog.Builder builder) {
         dialog = builder.show();
         return dialog;
     }
 
-    private void write(AlertDialog editor, Runnable mutation) {
+    void write(AlertDialog editor, Runnable mutation) {
         if (!active()) {
             return;
         }
         editor.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
         editor.getButton(AlertDialog.BUTTON_NEGATIVE).setEnabled(false);
         editor.setCancelable(false);
+        enqueueWrite(mutation, editor::dismiss, () -> {
+            editor.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);
+            editor.getButton(AlertDialog.BUTTON_NEGATIVE).setEnabled(true);
+            editor.setCancelable(true);
+        });
+    }
+
+    void writeQuickly(View button, Runnable mutation) {
+        if (!active() || !button.isEnabled()) {
+            return;
+        }
+        button.setEnabled(false);
+        enqueueWrite(mutation, () -> button.setEnabled(true), () -> button.setEnabled(true));
+    }
+
+    private void enqueueWrite(Runnable mutation, Runnable onSuccess, Runnable onFailure) {
         JournalDatabase.IO.execute(() -> {
             try {
                 mutation.run();
                 activity.runOnUiThread(() -> {
                     if (active()) {
-                        editor.dismiss();
+                        onSuccess.run();
                         refresh();
                     }
                 });
             } catch (RuntimeException error) {
                 activity.runOnUiThread(() -> {
                     if (active()) {
-                        editor.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);
-                        editor.getButton(AlertDialog.BUTTON_NEGATIVE).setEnabled(true);
-                        editor.setCancelable(true);
+                        onFailure.run();
                         Toast.makeText(activity, R.string.journal_write_error, Toast.LENGTH_LONG).show();
                     }
                 });
@@ -419,7 +438,7 @@ final class JournalScreen {
         }
     }
 
-    private static int readCalories(EditText field) {
+    static int readQuantity(EditText field) {
         try {
             int value = Integer.parseInt(field.getText().toString().trim());
             return value >= 0 && value <= 99_999 ? value : -1;
@@ -428,7 +447,7 @@ final class JournalScreen {
         }
     }
 
-    private record Snapshot(List<Meal> meals, long total, Goal goal) {}
+    private record Snapshot(List<Meal> meals, long total, Goal goal, WaterJournal.Day water) {}
 
     private interface DateSelected {
         void accept(String day);

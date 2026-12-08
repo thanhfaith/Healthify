@@ -152,6 +152,8 @@
                     android:text="@string/set_goal" />
             </LinearLayout>
 
+            <include layout="@layout/journal_water" />
+
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
