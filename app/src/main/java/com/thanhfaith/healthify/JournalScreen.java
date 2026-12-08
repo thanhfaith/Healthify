@@ -77,7 +77,7 @@ final class JournalScreen {
         }
     }
 
-    private void selectDay(String day) {
+    void selectDay(String day) {
         historyDay = day.equals(todayKey()) ? null : day;
         refresh();
     }
@@ -130,8 +130,7 @@ final class JournalScreen {
     private void renderWeek(String selectedDay, Calendar date) {
         HorizontalScrollView strip = activity.findViewById(R.id.journal_week);
         LinearLayout days = activity.findViewById(R.id.journal_week_days);
-        int daysSinceMonday = (date.get(Calendar.DAY_OF_WEEK) + 5) % 7;
-        date.add(Calendar.DAY_OF_MONTH, -daysSinceMonday);
+        moveToMonday(date);
         String monday = dayKey(date);
         if (!monday.equals(displayedWeek)) {
             displayedWeek = monday;
@@ -434,6 +433,11 @@ final class JournalScreen {
         datePicker.show();
     }
 
+    static void moveToMonday(Calendar date) {
+        int daysSinceMonday = (date.get(Calendar.DAY_OF_WEEK) + 5) % 7;
+        date.add(Calendar.DAY_OF_MONTH, -daysSinceMonday);
+    }
+
     private static Calendar calendarFor(String day) {
         String[] parts = day.split("-");
         Calendar date = Calendar.getInstance(Locale.ROOT);
@@ -447,7 +451,7 @@ final class JournalScreen {
         return dayKey(Calendar.getInstance(Locale.ROOT));
     }
 
-    private static String dayKey(Calendar day) {
+    static String dayKey(Calendar day) {
         return new SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(day.getTime());
     }
 

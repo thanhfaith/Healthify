@@ -140,6 +140,13 @@ public abstract class JournalDatabase extends RoomDatabase {
         public int grams;
     }
 
+    public static class DailyCalories {
+        @NonNull public String day = "";
+        public long intake;
+        public long burned;
+        public long mealCount;
+    }
+
     @Dao
     public interface WeightDao {
         @Query("SELECT * FROM weight_entries WHERE uid = :uid "
@@ -206,6 +213,16 @@ public abstract class JournalDatabase extends RoomDatabase {
 
     @Dao
     public interface JournalDao {
+        @Query("SELECT day, SUM(intake) AS intake, SUM(burned) AS burned, "
+                + "SUM(mealCount) AS mealCount FROM ("
+                + "SELECT day, SUM(calories) AS intake, 0 AS burned, COUNT(*) AS mealCount "
+                + "FROM meals WHERE uid = :uid AND day BETWEEN :first AND :last GROUP BY day "
+                + "UNION ALL "
+                + "SELECT day, 0 AS intake, SUM(calories) AS burned, 0 AS mealCount "
+                + "FROM workouts WHERE uid = :uid AND day BETWEEN :first AND :last GROUP BY day"
+                + ") GROUP BY day ORDER BY day")
+        List<DailyCalories> weeklyCalories(String uid, String first, String last);
+
         @Query("SELECT * FROM meals WHERE uid = :uid AND day = :day ORDER BY id DESC")
         List<Meal> meals(String uid, String day);
 

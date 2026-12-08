@@ -11,6 +11,7 @@ import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.PopupMenu;
 import android.widget.TextView;
 
 import androidx.activity.ComponentActivity;
@@ -49,6 +50,18 @@ public class MainActivity extends ComponentActivity {
 
     private final FirebaseAuth.AuthStateListener authListener = session ->
             renderSession(session.getCurrentUser());
+
+    private final ActivityResultLauncher<Intent> weeklyOverview = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(), result -> {
+                Intent data = result.getData();
+                if (result.getResultCode() == RESULT_OK && data != null && journal != null) {
+                    String uid = data.getStringExtra(WeeklyOverviewActivity.UID);
+                    String day = data.getStringExtra(WeeklyOverviewActivity.DAY);
+                    if (day != null && hasSession(uid) && uid.equals(shownUid)) {
+                        journal.selectDay(day);
+                    }
+                }
+            });
 
     private final ActivityResultLauncher<Intent> camera = registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(), result -> {
@@ -315,12 +328,30 @@ public class MainActivity extends ComponentActivity {
                         .putExtra(MealCameraActivity.DAY, journal.day())));
         findViewById(R.id.open_settings).setOnClickListener(view -> openSettings(false));
         findViewById(R.id.set_goal).setOnClickListener(view -> openSettings(true));
-        findViewById(R.id.open_weight).setOnClickListener(view -> {
-            if (hasSession(shownUid)) {
-                startActivity(new Intent(this, WeightActivity.class)
-                        .putExtra(WeightActivity.UID, shownUid));
+        findViewById(R.id.open_progress).setOnClickListener(this::openProgressMenu);
+    }
+
+    private void openProgressMenu(View anchor) {
+        if (!hasSession(shownUid)) {
+            return;
+        }
+        String uid = shownUid;
+        PopupMenu menu = new PopupMenu(this, anchor);
+        menu.getMenu().add(0, R.id.progress_weekly, 0, R.string.weekly_title);
+        menu.getMenu().add(0, R.id.progress_weight, 1, R.string.weight_short_title);
+        menu.setOnMenuItemClickListener(item -> {
+            if (hasSession(uid)) {
+                if (item.getItemId() == R.id.progress_weekly) {
+                    weeklyOverview.launch(new Intent(this, WeeklyOverviewActivity.class)
+                            .putExtra(WeeklyOverviewActivity.UID, uid));
+                } else {
+                    startActivity(new Intent(this, WeightActivity.class)
+                            .putExtra(WeightActivity.UID, uid));
+                }
             }
+            return true;
         });
+        menu.show();
     }
 
     private void openSettings(boolean openGoal) {
