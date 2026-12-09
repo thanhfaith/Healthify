@@ -10,6 +10,14 @@
 
 Bản debug cũng build được khi chưa có tệp cấu hình. Hai màn hình tài khoản vẫn mở và hiển thị trạng thái thiếu Firebase. Để tạo APK từ PowerShell, chạy `.\gradlew.bat :app:assembleDebug`.
 
+### Đăng nhập Google
+
+1. Chạy `.\gradlew.bat :app:signingReport` và lấy SHA-1 của biến thể `debug`. Thêm dấu vân tay này vào **Project settings → General → Your apps** của ứng dụng Android `com.thanhfaith.healthify`.
+2. Trong **Authentication → Sign-in method**, bật **Google**, chọn email hỗ trợ và lưu. Tải lại `google-services.json` có cấu hình OAuth rồi thay tệp trong thư mục `app`. [Hướng dẫn Firebase](https://firebase.google.com/docs/auth/android/google-signin)
+3. Chọn biến thể `debug`. Trên điện thoại hoặc máy ảo có Google Play Services, mở **Healthify → Tiếp tục với Google** và chọn tài khoản. Kiểm tra ứng dụng mở **Hôm nay**, giữ phiên khi mở lại, và trở về màn hình đăng nhập sau khi đăng xuất. Hủy trình chọn tài khoản sẽ đưa bạn về biểu mẫu.
+
+Bản `localDebug` dùng Firebase Auth Emulator cho tài khoản email/mật khẩu thử nghiệm. Luồng Google dùng dự án Firebase đã đăng ký.
+
 ## Nghiệm thu tài khoản và nhật ký
 
 | Ca kiểm tra | Kết quả mong đợi |

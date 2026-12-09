@@ -91,6 +91,23 @@
             android:text="@string/login" />
 
         <Button
+            android:id="@+id/auth_google"
+            style="@style/HealthifyButton"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/google_sign_in_button"
+            android:drawableStart="@drawable/google_sign_in_icon"
+            android:drawablePadding="10dp"
+            android:elevation="0dp"
+            android:fontFamily="sans-serif-medium"
+            android:paddingStart="14dp"
+            android:paddingEnd="14dp"
+            android:stateListAnimator="@null"
+            android:text="@string/auth_google"
+            android:textColor="#1F1F1F"
+            android:textSize="14sp"
+            android:visibility="gone" />
+
+        <Button
             android:id="@+id/auth_switch"
             style="@style/HealthifyTextButton"
             android:layout_width="match_parent"

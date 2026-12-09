@@ -12,6 +12,11 @@
     <string name="open_login">Đã có tài khoản? Đăng nhập</string>
     <string name="auth_pending">Đang gửi…</string>
     <string name="auth_setup_required">Chưa cấu hình Firebase cho bản cài này.</string>
+    <string name="auth_google">Tiếp tục với Google</string>
+    <string name="auth_google_setup_required">Đăng nhập Google cần tệp cấu hình Firebase có thông tin OAuth.</string>
+    <string name="auth_google_no_account">Hãy thêm tài khoản Google trên thiết bị rồi thử lại.</string>
+    <string name="auth_google_error">Không thể đăng nhập bằng Google. Hãy thử lại.</string>
+    <string name="auth_account_uses_another_method">Email này đã có tài khoản. Hãy đăng nhập bằng phương thức đã dùng trước đó.</string>
     <string name="email_required">Nhập email.</string>
     <string name="email_invalid">Nhập địa chỉ email hợp lệ.</string>
     <string name="password_required">Nhập mật khẩu.</string>
@@ -23,7 +28,7 @@
     <string name="auth_weak_password">Mật khẩu chưa đáp ứng yêu cầu của hệ thống.</string>
     <string name="auth_network_error">Kiểm tra kết nối mạng rồi thử lại.</string>
     <string name="auth_rate_limited">Bạn đã thử quá nhiều lần. Hãy thử lại sau.</string>
-    <string name="auth_provider_disabled">Firebase chưa bật đăng nhập bằng email và mật khẩu.</string>
+    <string name="auth_provider_disabled">Phương thức đăng nhập này chưa được bật trong Firebase.</string>
     <string name="auth_generic_error">Không thể kết nối hoặc xác thực. Kiểm tra mạng rồi thử lại.</string>
     <string name="history">Lịch sử</string>
     <string name="set_goal">Đặt mục tiêu</string>

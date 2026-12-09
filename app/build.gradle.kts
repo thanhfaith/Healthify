@@ -55,6 +55,9 @@ dependencies {
         }
     }
     implementation("androidx.activity:activity:1.13.0")
+    implementation("androidx.credentials:credentials:1.3.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
     implementation("com.google.firebase:firebase-auth:24.0.1")
     implementation("com.google.firebase:firebase-functions:22.1.0")
     implementation("androidx.room:room-runtime:2.8.4")

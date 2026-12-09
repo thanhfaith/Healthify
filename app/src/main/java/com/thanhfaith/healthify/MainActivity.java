@@ -5,6 +5,7 @@ import android.content.Intent;
 import android.graphics.Color;
 import android.net.ConnectivityManager;
 import android.os.Bundle;
+import android.os.CancellationSignal;
 import android.util.Patterns;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
@@ -20,16 +21,28 @@ import androidx.activity.OnBackPressedCallback;
 import androidx.activity.SystemBarStyle;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.credentials.CredentialManager;
+import androidx.credentials.CredentialManagerCallback;
+import androidx.credentials.CustomCredential;
+import androidx.credentials.GetCredentialRequest;
+import androidx.credentials.GetCredentialResponse;
+import androidx.credentials.exceptions.GetCredentialCancellationException;
+import androidx.credentials.exceptions.GetCredentialException;
+import androidx.credentials.exceptions.NoCredentialException;
 import androidx.lifecycle.ViewModel;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.google.android.gms.tasks.Task;
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
 import com.google.firebase.auth.AuthResult;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.auth.GoogleAuthProvider;
 
 public class MainActivity extends ComponentActivity {
     private FirebaseAuth auth;
@@ -45,6 +58,8 @@ public class MainActivity extends ComponentActivity {
     private EditText password;
     private EditText confirmPassword;
     private Button submit;
+    private Button googleSignIn;
+    private CancellationSignal googlePicker;
     private Button switchForm;
     private TextView authStatus;
 
@@ -81,6 +96,7 @@ public class MainActivity extends ComponentActivity {
 
     public static final class AuthRequest extends ViewModel {
         Task<AuthResult> pending;
+        boolean withGoogle;
     }
 
     @Override
@@ -97,7 +113,7 @@ public class MainActivity extends ComponentActivity {
         registrationBack = new OnBackPressedCallback(false) {
             @Override
             public void handleOnBackPressed() {
-                if (request.pending == null) {
+                if (!authBusy()) {
                     showAuth(false);
                 }
             }
@@ -156,6 +172,10 @@ public class MainActivity extends ComponentActivity {
 
     @Override
     protected void onDestroy() {
+        if (googlePicker != null) {
+            googlePicker.cancel();
+            googlePicker = null;
+        }
         if (journal != null) {
             journal.close();
         }
@@ -208,6 +228,7 @@ public class MainActivity extends ComponentActivity {
         password = findViewById(R.id.password);
         confirmPassword = findViewById(R.id.confirm_password);
         submit = findViewById(R.id.auth_submit);
+        googleSignIn = findViewById(R.id.auth_google);
         switchForm = findViewById(R.id.auth_switch);
         authStatus = findViewById(R.id.auth_status);
 
@@ -222,6 +243,8 @@ public class MainActivity extends ComponentActivity {
         switchForm.setText(createAccount ? R.string.open_login : R.string.open_registration);
         switchForm.setOnClickListener(view -> showAuth(!createAccount));
         submit.setOnClickListener(view -> submit());
+        googleSignIn.setVisibility(BuildConfig.LOCAL_AI ? View.GONE : View.VISIBLE);
+        googleSignIn.setOnClickListener(view -> signInWithGoogle());
         EditText lastField = createAccount ? confirmPassword : password;
         lastField.setOnEditorActionListener((view, actionId, event) -> {
             if (actionId != EditorInfo.IME_ACTION_DONE) {
@@ -232,14 +255,14 @@ public class MainActivity extends ComponentActivity {
             }
             return true;
         });
-        setPending(request.pending != null);
+        setPending(authBusy());
         if (auth == null) {
             showError(R.string.auth_setup_required);
         }
     }
 
     private void submit() {
-        if (auth == null || request.pending != null) {
+        if (auth == null || authBusy()) {
             return;
         }
         authStatus.setVisibility(View.GONE);
@@ -265,9 +288,81 @@ public class MainActivity extends ComponentActivity {
         }
         InputMethodManager keyboard = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
         keyboard.hideSoftInputFromWindow(email.getWindowToken(), 0);
-        request.pending = AccountAuth.submit(auth, registration, address, secret);
+        startAuth(AccountAuth.submit(auth, registration, address, secret), false);
+    }
+
+    private void signInWithGoogle() {
+        if (BuildConfig.LOCAL_AI || auth == null || authBusy()) {
+            return;
+        }
+        String clientId = AccountAuth.googleWebClientId(this);
+        if (clientId.isEmpty()) {
+            showError(R.string.auth_google_setup_required);
+            return;
+        }
+        authStatus.setVisibility(View.GONE);
+        GetCredentialRequest credentialRequest = new GetCredentialRequest.Builder()
+                .addCredentialOption(new GetSignInWithGoogleOption.Builder(clientId).build())
+                .build();
+        CancellationSignal cancellation = new CancellationSignal();
+        googlePicker = cancellation;
         setPending(true);
-        observe(request.pending);
+        CredentialManager.create(this).getCredentialAsync(this, credentialRequest, cancellation,
+                ContextCompat.getMainExecutor(this), new CredentialManagerCallback<>() {
+                    @Override
+                    public void onResult(GetCredentialResponse response) {
+                        if (!finishGooglePicker(cancellation)) {
+                            return;
+                        }
+                        if (!(response.getCredential() instanceof CustomCredential credential)
+                                || !GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL.equals(
+                                        credential.getType())) {
+                            showError(R.string.auth_google_error);
+                            return;
+                        }
+                        String token;
+                        try {
+                            token = GoogleIdTokenCredential.createFrom(credential.getData()).getIdToken();
+                        } catch (Exception error) {
+                            showError(R.string.auth_google_error);
+                            return;
+                        }
+                        startAuth(auth.signInWithCredential(GoogleAuthProvider.getCredential(token, null)),
+                                true);
+                    }
+
+                    @Override
+                    public void onError(GetCredentialException error) {
+                        if (finishGooglePicker(cancellation)
+                                && !(error instanceof GetCredentialCancellationException)) {
+                            showError(error instanceof NoCredentialException
+                                    ? R.string.auth_google_no_account : R.string.auth_google_error);
+                        }
+                    }
+                });
+    }
+
+    private boolean finishGooglePicker(CancellationSignal cancellation) {
+        if (isFinishing() || isDestroyed() || googlePicker != cancellation) {
+            return false;
+        }
+        googlePicker = null;
+        if (shownUid != null) {
+            return false;
+        }
+        setPending(false);
+        return true;
+    }
+
+    private boolean authBusy() {
+        return request.pending != null || googlePicker != null;
+    }
+
+    private void startAuth(Task<AuthResult> task, boolean withGoogle) {
+        request.pending = task;
+        request.withGoogle = withGoogle;
+        setPending(true);
+        observe(task);
     }
 
     private void observe(Task<AuthResult> task) {
@@ -280,7 +375,7 @@ public class MainActivity extends ComponentActivity {
             if (shownUid == null) {
                 setPending(false);
                 if (!completed.isSuccessful()) {
-                    showError(AccountAuth.errorMessage(completed.getException()));
+                    showError(AccountAuth.errorMessage(completed.getException(), request.withGoogle));
                 }
             }
         });
@@ -291,8 +386,11 @@ public class MainActivity extends ComponentActivity {
         password.setEnabled(!pending);
         confirmPassword.setEnabled(!pending);
         submit.setEnabled(auth != null && !pending);
+        googleSignIn.setEnabled(auth != null && !pending);
         switchForm.setEnabled(!pending);
-        submit.setText(pending ? R.string.auth_pending
+        boolean googlePending = googlePicker != null || request.pending != null && request.withGoogle;
+        googleSignIn.setText(googlePending ? R.string.auth_pending : R.string.auth_google);
+        submit.setText(pending && !googlePending ? R.string.auth_pending
                 : registration ? R.string.register : R.string.login);
     }
 
@@ -317,6 +415,7 @@ public class MainActivity extends ComponentActivity {
         password = null;
         confirmPassword = null;
         submit = null;
+        googleSignIn = null;
         switchForm = null;
         authStatus = null;
         setContentView(R.layout.activity_today);

@@ -103,7 +103,7 @@ public class SettingsActivity extends ComponentActivity {
         });
         findViewById(R.id.logout).setOnClickListener(view -> {
             if (hasSession()) {
-                auth.signOut();
+                AccountAuth.signOut(this, auth);
                 ReminderSchedule.sync(this);
             }
             finish();
