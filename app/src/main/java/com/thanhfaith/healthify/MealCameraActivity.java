@@ -246,16 +246,7 @@ public class MealCameraActivity extends ComponentActivity {
             begin(R.string.analysis_pending);
             analyze(text, true);
         } else if (state.bitmap != null) {
-            Bitmap bitmap = state.bitmap;
-            begin(R.string.analysis_pending);
-            IMAGE_IO.execute(() -> {
-                try {
-                    String encoded = MealImages.encode(bitmap);
-                    runOnUiThread(() -> analyze(encoded, false));
-                } catch (IOException | RuntimeException error) {
-                    runOnUiThread(() -> end(R.string.analysis_image_error));
-                }
-            });
+            analyzePhoto(state.bitmap);
         } else if (source == Source.GALLERY) {
             choosePhoto();
         } else {
@@ -377,7 +368,23 @@ public class MealCameraActivity extends ComponentActivity {
             return;
         }
         state.bitmap = bitmap;
-        end(0);
+        if (source == Source.CAMERA) {
+            analyzePhoto(bitmap);
+        } else {
+            end(0);
+        }
+    }
+
+    private void analyzePhoto(Bitmap bitmap) {
+        begin(R.string.analysis_pending);
+        IMAGE_IO.execute(() -> {
+            try {
+                String encoded = MealImages.encode(bitmap);
+                runOnUiThread(() -> analyze(encoded, false));
+            } catch (IOException | RuntimeException error) {
+                runOnUiThread(() -> end(R.string.analysis_image_error));
+            }
+        });
     }
 
     private void analyze(String input, boolean text) {
@@ -434,7 +441,7 @@ public class MealCameraActivity extends ComponentActivity {
         action.setEnabled(!state.busy && (source != Source.CAMERA || hasPhoto || capture != null));
         int message = state.status.getValue();
         boolean retry = message == R.string.analysis_timeout || message == R.string.analysis_error
-                || message == R.string.analysis_quota
+                || message == R.string.analysis_quota || message == R.string.analysis_image_error
                 || message == R.string.analysis_unrecognized;
         action.setText(text || hasPhoto ? (retry ? R.string.retry : R.string.analyze)
                 : source == Source.GALLERY ? R.string.analysis_pick_photo : R.string.capture);
@@ -447,7 +454,8 @@ public class MealCameraActivity extends ComponentActivity {
         switchCamera.setText(frontCamera ? R.string.camera_use_back : R.string.camera_use_front);
         if (message == 0) {
             message = text ? R.string.analysis_text_notice : hasPhoto ? R.string.upload_notice
-                    : source == Source.GALLERY ? R.string.analysis_gallery_empty : previewStatus;
+                    : source == Source.GALLERY ? R.string.analysis_gallery_empty
+                    : previewStatus == 0 ? R.string.camera_upload_notice : previewStatus;
         }
         status.setVisibility(message == 0 ? View.GONE : View.VISIBLE);
         if (message != 0) {

@@ -1,6 +1,6 @@
 # Healthify
 
-Ứng dụng Android Java/XML, package `com.thanhfaith.healthify`. Firebase Authentication quản lý phiên. Room lưu bữa ăn và mục tiêu trên thiết bị theo UID. Ảnh hoặc mô tả bữa ăn được gửi đến dịch vụ AI khi người dùng bấm **Ước tính calo**.
+Ứng dụng Android Java/XML, package `com.thanhfaith.healthify`. Firebase Authentication quản lý phiên. Room lưu bữa ăn và mục tiêu trên thiết bị theo UID. Ảnh chụp được gửi đến dịch vụ AI ngay sau khi chụp. Với ảnh thư viện hoặc mô tả bữa ăn, người dùng bấm **Ước tính calo** để gửi.
 
 ## Chạy trong Android Studio
 
@@ -80,4 +80,4 @@ Callable `estimateMeal` ở `us-central1` yêu cầu phiên Firebase hợp lệ.
 
 Kết quả `ok` chứa danh sách `dishes`. Mỗi món có `name`, `portion` và `calories`. Ba giá trị `carbMg`, `proteinMg`, `fatMg` được tính bằng miligam, hoặc là `null` khi thiếu dữ liệu ước tính. Kết quả `unrecognized` cho phép thử lại hoặc nhập tay. Hàm tiếp tục hỗ trợ yêu cầu ảnh một món từ bản Android cũ. Khóa Gemini nằm trong Secret Manager.
 
-Sau khi triển khai phiên bản hàm này, mở **Hôm nay → Ước tính AI** trên Android. Thử chụp một món rõ nét, chọn ảnh bữa có nhiều món, rồi nhập một mô tả có khẩu phần. Kiểm tra món, khẩu phần, kcal và dinh dưỡng trong biểu mẫu trước khi bấm **Lưu**. Thử thêm ảnh mờ hoặc mất mạng để kiểm tra **Thử lại**, **Nhập tay** và thao tác hủy.
+Sau khi triển khai phiên bản hàm này, mở **Hôm nay → Ước tính AI** trên Android. Bấm **Chụp và ước tính** với một món rõ nét và kiểm tra biểu mẫu kết quả tự mở. Thử thêm một ảnh bữa nhiều món từ thư viện và một mô tả có khẩu phần. Kiểm tra món, khẩu phần, kcal và dinh dưỡng trong biểu mẫu trước khi bấm **Lưu**. Thử thêm ảnh mờ hoặc mất mạng để kiểm tra **Thử lại**, **Nhập tay** và thao tác hủy.
