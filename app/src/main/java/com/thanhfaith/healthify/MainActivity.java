@@ -228,8 +228,12 @@ public class MainActivity extends ComponentActivity {
             if (email == null || shownUid != null) {
                 showAuth(shownUid == null && registration);
             }
-        } else if (!user.getUid().equals(shownUid)) {
-            showToday(user);
+        } else {
+            if (!user.getUid().equals(shownUid)) {
+                showToday(user);
+            }
+            ((TextView) findViewById(R.id.journal_account)).setText(
+                    getString(R.string.account_signed_in_as, AccountAuth.accountName(this, user)));
         }
     }
 

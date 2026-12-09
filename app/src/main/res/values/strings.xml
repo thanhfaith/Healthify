@@ -4,6 +4,8 @@
     <string name="login">Đăng nhập</string>
     <string name="register">Đăng ký</string>
     <string name="logout">Đăng xuất</string>
+    <string name="account_signed_in_as">Xin Chào %1$s!</string>
+    <string name="account_short_id">Tài khoản %1$s</string>
     <string name="today">Hôm nay</string>
     <string name="email">Email</string>
     <string name="password">Mật khẩu</string>
@@ -230,6 +232,9 @@
     <string name="camera_opening">Đang mở camera…</string>
     <string name="camera_permission">Hãy cấp quyền camera trong Cài đặt hoặc chọn Nhập tay.</string>
     <string name="camera_unavailable">Không mở được camera. Bạn vẫn có thể nhập tay.</string>
+    <string name="camera_use_front">Dùng camera trước</string>
+    <string name="camera_use_back">Dùng camera sau</string>
+    <string name="camera_switch_error">Không đổi được camera. Bạn vẫn có thể chụp bằng camera hiện tại.</string>
     <string name="capture_pending">Đang xử lý ảnh…</string>
     <string name="capture_error">Không lấy được ảnh. Hãy chụp lại.</string>
     <string name="upload_notice">Ảnh được gửi đến dịch vụ AI khi bạn bấm Ước tính calo.</string>

@@ -45,7 +45,8 @@ public class SettingsActivity extends ComponentActivity {
         super.onCreate(state);
         uid = getIntent().getStringExtra(UID);
         auth = AccountAuth.configuredInstance(this);
-        if (!hasSession()) {
+        FirebaseUser user = auth == null ? null : auth.getCurrentUser();
+        if (user == null || !user.getUid().equals(uid)) {
             finish();
             return;
         }
@@ -60,6 +61,15 @@ public class SettingsActivity extends ComponentActivity {
         MainActivity.enableLightSystemBars(this);
         setContentView(R.layout.activity_settings);
         MainActivity.applyInsets(findViewById(R.id.screen));
+        String name = AccountAuth.accountName(this, user);
+        ((TextView) findViewById(R.id.settings_account)).setText(
+                getString(R.string.account_signed_in_as, name));
+        String email = user.getEmail();
+        if (email != null && !email.trim().isEmpty() && !name.equals(email.trim())) {
+            TextView accountEmail = findViewById(R.id.settings_account_email);
+            accountEmail.setText(email.trim());
+            accountEmail.setVisibility(View.VISIBLE);
+        }
         input = findViewById(R.id.goal_input);
         if (state != null && state.containsKey("goalDraft")) {
             input.setText(state.getString("goalDraft"));

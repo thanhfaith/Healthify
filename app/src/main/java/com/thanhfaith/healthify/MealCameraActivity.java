@@ -79,11 +79,16 @@ public class MealCameraActivity extends ComponentActivity {
     private AnalysisState state;
     private View photoFrame;
     private PreviewView preview;
+    private ProcessCameraProvider cameraProvider;
+    private Preview previewUseCase;
     private ImageCapture capture;
+    private boolean frontCamera;
+    private boolean canSwitchCamera;
     private ImageView photo;
     private EditText description;
     private Button action;
     private Button retake;
+    private Button switchCamera;
     private TextView status;
     private int previewStatus = R.string.camera_opening;
 
@@ -120,6 +125,7 @@ public class MealCameraActivity extends ComponentActivity {
         super.onCreate(savedState);
         uid = getIntent().getStringExtra(UID);
         source = Source.read(getIntent().getStringExtra(SOURCE));
+        frontCamera = savedState != null && savedState.getBoolean("frontCamera");
         auth = AccountAuth.configuredInstance(this);
         if (!hasSession()) {
             finish();
@@ -139,10 +145,22 @@ public class MealCameraActivity extends ComponentActivity {
         description = findViewById(R.id.analysis_description);
         action = findViewById(R.id.camera_action);
         retake = findViewById(R.id.retake);
+        switchCamera = findViewById(R.id.switch_camera);
         status = findViewById(R.id.camera_status);
         findViewById(R.id.analysis_text_panel).setVisibility(source == Source.TEXT ? View.VISIBLE : View.GONE);
 
         action.setOnClickListener(view -> performAction());
+        switchCamera.setOnClickListener(view -> {
+            if (canSwitchCamera && !state.busy && state.bitmap == null) {
+                if (bindCamera(!frontCamera)) {
+                    previewStatus = 0;
+                } else {
+                    previewStatus = bindCamera(frontCamera)
+                            ? R.string.camera_switch_error : R.string.camera_unavailable;
+                }
+                render();
+            }
+        });
         retake.setOnClickListener(view -> {
             if (source == Source.GALLERY) {
                 choosePhoto();
@@ -183,6 +201,12 @@ public class MealCameraActivity extends ComponentActivity {
             choosePhoto();
         }
         render();
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle savedState) {
+        savedState.putBoolean("frontCamera", frontCamera);
+        super.onSaveInstanceState(savedState);
     }
 
     @Override
@@ -271,19 +295,16 @@ public class MealCameraActivity extends ComponentActivity {
                 return;
             }
             try {
-                Preview cameraPreview = new Preview.Builder().build();
-                cameraPreview.setSurfaceProvider(preview.getSurfaceProvider());
-                ImageCapture imageCapture = new ImageCapture.Builder()
-                        .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
-                        .setResolutionSelector(new ResolutionSelector.Builder()
-                                .setResolutionStrategy(new ResolutionStrategy(new Size(1280, 960),
-                                        ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER))
-                                .build())
-                        .build();
-                provider.get().bindToLifecycle(this, CameraSelector.DEFAULT_BACK_CAMERA,
-                        cameraPreview, imageCapture);
-                capture = imageCapture;
-                previewStatus = 0;
+                cameraProvider = provider.get();
+                boolean hasBack = cameraProvider.hasCamera(CameraSelector.DEFAULT_BACK_CAMERA);
+                boolean hasFront = cameraProvider.hasCamera(CameraSelector.DEFAULT_FRONT_CAMERA);
+                canSwitchCamera = hasBack && hasFront;
+                boolean preferFront = hasFront && (frontCamera || !hasBack);
+                boolean opened = (hasBack || hasFront) && bindCamera(preferFront);
+                if (!opened && canSwitchCamera) {
+                    opened = bindCamera(!preferFront);
+                }
+                previewStatus = opened ? 0 : R.string.camera_unavailable;
             } catch (InterruptedException error) {
                 Thread.currentThread().interrupt();
                 previewStatus = R.string.camera_unavailable;
@@ -292,6 +313,33 @@ public class MealCameraActivity extends ComponentActivity {
             }
             render();
         }, ContextCompat.getMainExecutor(this));
+    }
+
+    private boolean bindCamera(boolean useFront) {
+        if (capture != null) {
+            cameraProvider.unbind(previewUseCase, capture);
+            capture = null;
+        }
+        Preview cameraPreview = new Preview.Builder().build();
+        cameraPreview.setSurfaceProvider(preview.getSurfaceProvider());
+        ImageCapture imageCapture = new ImageCapture.Builder()
+                .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
+                .setResolutionSelector(new ResolutionSelector.Builder()
+                        .setResolutionStrategy(new ResolutionStrategy(new Size(1280, 960),
+                                ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER))
+                        .build())
+                .build();
+        try {
+            CameraSelector selector = useFront
+                    ? CameraSelector.DEFAULT_FRONT_CAMERA : CameraSelector.DEFAULT_BACK_CAMERA;
+            cameraProvider.bindToLifecycle(this, selector, cameraPreview, imageCapture);
+        } catch (IllegalArgumentException | IllegalStateException error) {
+            return false;
+        }
+        previewUseCase = cameraPreview;
+        capture = imageCapture;
+        frontCamera = useFront;
+        return true;
     }
 
     private void takePhoto() {
@@ -393,6 +441,10 @@ public class MealCameraActivity extends ComponentActivity {
         retake.setVisibility(hasPhoto ? View.VISIBLE : View.GONE);
         retake.setEnabled(!state.busy);
         retake.setText(source == Source.GALLERY ? R.string.analysis_change_photo : R.string.retake);
+        switchCamera.setVisibility(source == Source.CAMERA && canSwitchCamera && !hasPhoto
+                ? View.VISIBLE : View.GONE);
+        switchCamera.setEnabled(!state.busy);
+        switchCamera.setText(frontCamera ? R.string.camera_use_back : R.string.camera_use_front);
         if (message == 0) {
             message = text ? R.string.analysis_text_notice : hasPhoto ? R.string.upload_notice
                     : source == Source.GALLERY ? R.string.analysis_gallery_empty : previewStatus;

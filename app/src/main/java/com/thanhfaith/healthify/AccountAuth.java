@@ -19,6 +19,7 @@ import com.google.firebase.FirebaseTooManyRequestsException;
 import com.google.firebase.auth.AuthResult;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseAuthException;
+import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.functions.FirebaseFunctions;
 
 final class AccountAuth {
@@ -38,6 +39,19 @@ final class AccountAuth {
     private static FirebaseAuth localAuth;
 
     private AccountAuth() {}
+
+    static String accountName(Context context, FirebaseUser user) {
+        String name = user.getDisplayName();
+        if (name != null && !name.trim().isEmpty()) {
+            return name.trim();
+        }
+        String email = user.getEmail();
+        if (email != null && !email.trim().isEmpty()) {
+            return email.trim();
+        }
+        String uid = user.getUid();
+        return context.getString(R.string.account_short_id, uid.substring(Math.max(0, uid.length() - 8)));
+    }
 
     static synchronized FirebaseAuth configuredInstance(Context context) {
         FirebaseApp app = FirebaseApp.initializeApp(context);

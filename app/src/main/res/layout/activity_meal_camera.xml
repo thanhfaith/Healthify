@@ -89,6 +89,14 @@
             android:id="@+id/camera_action"
             style="@style/HealthifyButton"
             android:text="@string/capture" />
+        <Button
+            android:id="@+id/switch_camera"
+            style="@style/HealthifyTextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:text="@string/camera_use_front"
+            android:visibility="gone" />
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
