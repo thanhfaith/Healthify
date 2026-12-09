@@ -1,5 +1,6 @@
 package com.thanhfaith.healthify;
 
+import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
@@ -36,13 +37,24 @@ import androidx.credentials.exceptions.NoCredentialException;
 import androidx.lifecycle.ViewModel;
 import androidx.lifecycle.ViewModelProvider;
 
+import com.facebook.CallbackManager;
+import com.facebook.FacebookCallback;
+import com.facebook.FacebookException;
+import com.facebook.FacebookSdk;
+import com.facebook.login.LoginManager;
+import com.facebook.login.LoginResult;
 import com.google.android.gms.tasks.Task;
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
 import com.google.firebase.auth.AuthResult;
+import com.google.firebase.auth.FacebookAuthProvider;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.auth.GoogleAuthProvider;
+import com.thanhfaith.healthify.AccountAuth.Method;
+
+import java.util.Collection;
+import java.util.Collections;
 
 public class MainActivity extends ComponentActivity {
     private FirebaseAuth auth;
@@ -60,6 +72,9 @@ public class MainActivity extends ComponentActivity {
     private Button submit;
     private Button googleSignIn;
     private CancellationSignal googlePicker;
+    private Button facebookSignIn;
+    private ActivityResultLauncher<Collection<? extends String>> facebookLogin;
+    private boolean facebookPending;
     private Button switchForm;
     private TextView authStatus;
 
@@ -96,7 +111,7 @@ public class MainActivity extends ComponentActivity {
 
     public static final class AuthRequest extends ViewModel {
         Task<AuthResult> pending;
-        boolean withGoogle;
+        Method method;
     }
 
     @Override
@@ -105,6 +120,10 @@ public class MainActivity extends ComponentActivity {
         enableLightSystemBars(this);
         auth = AccountAuth.configuredInstance(this);
         request = new ViewModelProvider(this).get(AuthRequest.class);
+        if (!BuildConfig.LOCAL_AI && auth != null && FacebookSdk.isInitialized()) {
+            facebookPending = state != null && state.getBoolean("facebookPending");
+            setupFacebookLogin();
+        }
         registration = state != null && state.getBoolean("registration");
         if (state != null) {
             restoredJournalUid = state.getString("journalUid");
@@ -163,6 +182,7 @@ public class MainActivity extends ComponentActivity {
     @Override
     protected void onSaveInstanceState(Bundle state) {
         state.putBoolean("registration", registration);
+        state.putBoolean("facebookPending", facebookPending);
         if (journal != null) {
             state.putString("journalUid", shownUid);
             state.putString("historyDay", journal.historyDay());
@@ -229,6 +249,7 @@ public class MainActivity extends ComponentActivity {
         confirmPassword = findViewById(R.id.confirm_password);
         submit = findViewById(R.id.auth_submit);
         googleSignIn = findViewById(R.id.auth_google);
+        facebookSignIn = findViewById(R.id.auth_facebook);
         switchForm = findViewById(R.id.auth_switch);
         authStatus = findViewById(R.id.auth_status);
 
@@ -245,6 +266,8 @@ public class MainActivity extends ComponentActivity {
         submit.setOnClickListener(view -> submit());
         googleSignIn.setVisibility(BuildConfig.LOCAL_AI ? View.GONE : View.VISIBLE);
         googleSignIn.setOnClickListener(view -> signInWithGoogle());
+        facebookSignIn.setVisibility(BuildConfig.LOCAL_AI ? View.GONE : View.VISIBLE);
+        facebookSignIn.setOnClickListener(view -> signInWithFacebook());
         EditText lastField = createAccount ? confirmPassword : password;
         lastField.setOnEditorActionListener((view, actionId, event) -> {
             if (actionId != EditorInfo.IME_ACTION_DONE) {
@@ -288,7 +311,7 @@ public class MainActivity extends ComponentActivity {
         }
         InputMethodManager keyboard = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
         keyboard.hideSoftInputFromWindow(email.getWindowToken(), 0);
-        startAuth(AccountAuth.submit(auth, registration, address, secret), false);
+        startAuth(AccountAuth.submit(auth, registration, address, secret), Method.EMAIL);
     }
 
     private void signInWithGoogle() {
@@ -328,7 +351,7 @@ public class MainActivity extends ComponentActivity {
                             return;
                         }
                         startAuth(auth.signInWithCredential(GoogleAuthProvider.getCredential(token, null)),
-                                true);
+                                Method.GOOGLE);
                     }
 
                     @Override
@@ -355,12 +378,72 @@ public class MainActivity extends ComponentActivity {
     }
 
     private boolean authBusy() {
-        return request.pending != null || googlePicker != null;
+        return request.pending != null || googlePicker != null || facebookPending;
     }
 
-    private void startAuth(Task<AuthResult> task, boolean withGoogle) {
+    private void setupFacebookLogin() {
+        LoginManager manager = LoginManager.getInstance();
+        CallbackManager callbacks = CallbackManager.Factory.create();
+        manager.registerCallback(callbacks, new FacebookCallback<>() {
+            @Override
+            public void onSuccess(LoginResult result) {
+                if (finishFacebookLogin()) {
+                    startAuth(auth.signInWithCredential(
+                            FacebookAuthProvider.getCredential(result.getAccessToken().getToken())),
+                            Method.FACEBOOK);
+                }
+            }
+
+            @Override
+            public void onCancel() {
+                finishFacebookLogin();
+            }
+
+            @Override
+            public void onError(FacebookException error) {
+                if (finishFacebookLogin()) {
+                    showError(R.string.auth_facebook_error);
+                }
+            }
+        });
+        facebookLogin = registerForActivityResult(
+                manager.createLogInActivityResultContract(callbacks), result -> {});
+    }
+
+    private void signInWithFacebook() {
+        if (BuildConfig.LOCAL_AI || auth == null || authBusy()) {
+            return;
+        }
+        if (facebookLogin == null) {
+            showError(R.string.auth_facebook_setup_required);
+            return;
+        }
+        authStatus.setVisibility(View.GONE);
+        facebookPending = true;
+        setPending(true);
+        try {
+            facebookLogin.launch(Collections.emptyList());
+        } catch (ActivityNotFoundException | FacebookException error) {
+            finishFacebookLogin();
+            showError(R.string.auth_facebook_error);
+        }
+    }
+
+    private boolean finishFacebookLogin() {
+        if (!facebookPending) {
+            return false;
+        }
+        facebookPending = false;
+        if (isFinishing() || shownUid != null) {
+            return false;
+        }
+        setPending(false);
+        return true;
+    }
+
+    private void startAuth(Task<AuthResult> task, Method method) {
         request.pending = task;
-        request.withGoogle = withGoogle;
+        request.method = method;
         setPending(true);
         observe(task);
     }
@@ -375,7 +458,10 @@ public class MainActivity extends ComponentActivity {
             if (shownUid == null) {
                 setPending(false);
                 if (!completed.isSuccessful()) {
-                    showError(AccountAuth.errorMessage(completed.getException(), request.withGoogle));
+                    if (request.method == Method.FACEBOOK) {
+                        LoginManager.getInstance().logOut();
+                    }
+                    showError(AccountAuth.errorMessage(completed.getException(), request.method));
                 }
             }
         });
@@ -387,10 +473,14 @@ public class MainActivity extends ComponentActivity {
         confirmPassword.setEnabled(!pending);
         submit.setEnabled(auth != null && !pending);
         googleSignIn.setEnabled(auth != null && !pending);
+        facebookSignIn.setEnabled(auth != null && !pending);
         switchForm.setEnabled(!pending);
-        boolean googlePending = googlePicker != null || request.pending != null && request.withGoogle;
+        Method pendingMethod = request.pending == null ? null : request.method;
+        boolean googlePending = googlePicker != null || pendingMethod == Method.GOOGLE;
+        boolean facebookIsPending = facebookPending || pendingMethod == Method.FACEBOOK;
         googleSignIn.setText(googlePending ? R.string.auth_pending : R.string.auth_google);
-        submit.setText(pending && !googlePending ? R.string.auth_pending
+        facebookSignIn.setText(facebookIsPending ? R.string.auth_pending : R.string.auth_facebook);
+        submit.setText(pendingMethod == Method.EMAIL ? R.string.auth_pending
                 : registration ? R.string.register : R.string.login);
     }
 
@@ -416,6 +506,7 @@ public class MainActivity extends ComponentActivity {
         confirmPassword = null;
         submit = null;
         googleSignIn = null;
+        facebookSignIn = null;
         switchForm = null;
         authStatus = null;
         setContentView(R.layout.activity_today);

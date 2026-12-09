@@ -16,6 +16,9 @@
     <string name="auth_google_setup_required">Đăng nhập Google cần tệp cấu hình Firebase có thông tin OAuth.</string>
     <string name="auth_google_no_account">Hãy thêm tài khoản Google trên thiết bị rồi thử lại.</string>
     <string name="auth_google_error">Không thể đăng nhập bằng Google. Hãy thử lại.</string>
+    <string name="auth_facebook">Tiếp tục với Facebook</string>
+    <string name="auth_facebook_setup_required">Đăng nhập Facebook chưa được cấu hình cho bản cài này.</string>
+    <string name="auth_facebook_error">Không thể đăng nhập bằng Facebook. Hãy thử lại.</string>
     <string name="auth_account_uses_another_method">Email này đã có tài khoản. Hãy đăng nhập bằng phương thức đã dùng trước đó.</string>
     <string name="email_required">Nhập email.</string>
     <string name="email_invalid">Nhập địa chỉ email hợp lệ.</string>

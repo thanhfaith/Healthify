@@ -9,6 +9,8 @@ import androidx.credentials.CredentialManager;
 import androidx.credentials.CredentialManagerCallback;
 import androidx.credentials.exceptions.ClearCredentialException;
 
+import com.facebook.FacebookSdk;
+import com.facebook.login.LoginManager;
 import com.google.android.gms.tasks.Task;
 import com.google.firebase.FirebaseApp;
 import com.google.firebase.FirebaseNetworkException;
@@ -20,6 +22,18 @@ import com.google.firebase.auth.FirebaseAuthException;
 import com.google.firebase.functions.FirebaseFunctions;
 
 final class AccountAuth {
+    enum Method {
+        EMAIL(R.string.auth_bad_credentials),
+        GOOGLE(R.string.auth_google_error),
+        FACEBOOK(R.string.auth_facebook_error);
+
+        final int invalidCredentialMessage;
+
+        Method(int invalidCredentialMessage) {
+            this.invalidCredentialMessage = invalidCredentialMessage;
+        }
+    }
+
     private static final String EMULATOR_HOST = "127.0.0.1";
     private static FirebaseAuth localAuth;
 
@@ -62,6 +76,9 @@ final class AccountAuth {
 
     static void signOut(Context context, FirebaseAuth auth) {
         auth.signOut();
+        if (FacebookSdk.isInitialized()) {
+            LoginManager.getInstance().logOut();
+        }
         if (!BuildConfig.LOCAL_AI && !googleWebClientId(context).isEmpty()) {
             CredentialManager.create(context.getApplicationContext()).clearCredentialStateAsync(
                     new ClearCredentialStateRequest(), null, ContextCompat.getMainExecutor(context),
@@ -77,7 +94,7 @@ final class AccountAuth {
         }
     }
 
-    static int errorMessage(Exception cause, boolean withGoogle) {
+    static int errorMessage(Exception cause, Method method) {
         if (cause instanceof FirebaseNetworkException) {
             return R.string.auth_network_error;
         }
@@ -93,7 +110,7 @@ final class AccountAuth {
                 case "ERROR_WEAK_PASSWORD" -> R.string.auth_weak_password;
                 case "ERROR_INVALID_CREDENTIAL", "ERROR_INVALID_LOGIN_CREDENTIALS",
                      "ERROR_WRONG_PASSWORD", "ERROR_USER_NOT_FOUND" ->
-                        withGoogle ? R.string.auth_google_error : R.string.auth_bad_credentials;
+                        method.invalidCredentialMessage;
                 case "ERROR_OPERATION_NOT_ALLOWED" -> R.string.auth_provider_disabled;
                 case "ERROR_NETWORK_REQUEST_FAILED" -> R.string.auth_network_error;
                 default -> R.string.auth_generic_error;

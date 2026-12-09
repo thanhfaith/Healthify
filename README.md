@@ -18,6 +18,19 @@ Bản debug cũng build được khi chưa có tệp cấu hình. Hai màn hình
 
 Bản `localDebug` dùng Firebase Auth Emulator cho tài khoản email/mật khẩu thử nghiệm. Luồng Google dùng dự án Firebase đã đăng ký.
 
+### Đăng nhập Facebook
+
+1. Trong Meta for Developers, tạo ứng dụng có Facebook Login và thêm nền tảng Android. Nhập package `com.thanhfaith.healthify`, Activity `com.thanhfaith.healthify.MainActivity` và key hash của chứng chỉ ký APK. Key hash là giá trị SHA-1 từ `:app:signingReport` sau khi bỏ dấu hai chấm, giải mã hex và mã hóa Base64. [Hướng dẫn Meta](https://developers.facebook.com/docs/facebook-login/android/)
+2. Trong Firebase Console, vào **Authentication → Sign-in method → Facebook**. Bật phương thức này và nhập **App ID** và **App Secret** của ứng dụng Meta. Sao chép OAuth redirect URI Firebase hiển thị vào **Valid OAuth Redirect URIs** trong phần cài đặt Facebook Login. [Hướng dẫn Firebase](https://firebase.google.com/docs/auth/android/facebook-login)
+3. Thêm hai dòng dưới đây vào `local.properties` ở thư mục gốc, giữ nguyên dòng cấu hình Android SDK. Lấy **Client Token** trong **App settings → Advanced** của Meta. **App Secret** chỉ nhập trong Firebase Console.
+
+```properties
+facebook.appId=YOUR_META_APP_ID
+facebook.clientToken=YOUR_META_CLIENT_TOKEN
+```
+
+4. Sync Gradle và chạy biến thể `debug`. Nếu ứng dụng Meta đang ở chế độ phát triển, dùng tài khoản có vai trò phù hợp trong ứng dụng Meta để thử. Chọn **Tiếp tục với Facebook**, kiểm tra **Hôm nay**, sau đó kiểm tra đăng xuất và hủy hộp thoại Facebook. Bản `localDebug` dùng tài khoản email/mật khẩu của Firebase Auth Emulator.
+
 ## Nghiệm thu tài khoản và nhật ký
 
 | Ca kiểm tra | Kết quả mong đợi |

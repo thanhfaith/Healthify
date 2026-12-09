@@ -94,7 +94,7 @@
             android:id="@+id/auth_google"
             style="@style/HealthifyButton"
             android:layout_marginTop="12dp"
-            android:background="@drawable/google_sign_in_button"
+            android:background="@drawable/auth_provider_button"
             android:drawableStart="@drawable/google_sign_in_icon"
             android:drawablePadding="10dp"
             android:elevation="0dp"
@@ -103,6 +103,24 @@
             android:paddingEnd="14dp"
             android:stateListAnimator="@null"
             android:text="@string/auth_google"
+            android:textColor="#1F1F1F"
+            android:textSize="14sp"
+            android:visibility="gone" />
+
+        <Button
+            android:id="@+id/auth_facebook"
+            style="@style/HealthifyButton"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/auth_provider_button"
+            android:drawableStart="@drawable/com_facebook_button_icon"
+            android:drawableTint="#1877F2"
+            android:drawablePadding="10dp"
+            android:elevation="0dp"
+            android:fontFamily="sans-serif-medium"
+            android:paddingStart="14dp"
+            android:paddingEnd="14dp"
+            android:stateListAnimator="@null"
+            android:text="@string/auth_facebook"
             android:textColor="#1F1F1F"
             android:textSize="14sp"
             android:visibility="gone" />
