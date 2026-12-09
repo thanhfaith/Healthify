@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Healthify Local</string>
+    <string name="auth_network_error">Hãy khởi động Firebase Emulator trên máy tính rồi thử lại.</string>
+</resources>

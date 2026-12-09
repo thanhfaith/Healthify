@@ -342,9 +342,13 @@ public class MealCameraActivity extends ComponentActivity {
             }
             if (!task.isSuccessful()) {
                 Exception cause = task.getException();
-                boolean timeout = cause instanceof FirebaseFunctionsException error
-                        && error.getCode() == FirebaseFunctionsException.Code.DEADLINE_EXCEEDED;
-                end(timeout ? R.string.analysis_timeout : R.string.analysis_error);
+                FirebaseFunctionsException.Code code = cause instanceof FirebaseFunctionsException error
+                        ? error.getCode() : FirebaseFunctionsException.Code.UNKNOWN;
+                end(switch (code) {
+                    case DEADLINE_EXCEEDED -> R.string.analysis_timeout;
+                    case RESOURCE_EXHAUSTED -> R.string.analysis_quota;
+                    default -> R.string.analysis_error;
+                });
                 return;
             }
             try {
@@ -382,6 +386,7 @@ public class MealCameraActivity extends ComponentActivity {
         action.setEnabled(!state.busy && (source != Source.CAMERA || hasPhoto || capture != null));
         int message = state.status.getValue();
         boolean retry = message == R.string.analysis_timeout || message == R.string.analysis_error
+                || message == R.string.analysis_quota
                 || message == R.string.analysis_unrecognized;
         action.setText(text || hasPhoto ? (retry ? R.string.retry : R.string.analyze)
                 : source == Source.GALLERY ? R.string.analysis_pick_photo : R.string.capture);

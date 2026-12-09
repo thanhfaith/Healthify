@@ -228,6 +228,7 @@
     <string name="analysis_pending">Đang ước tính bữa ăn…</string>
     <string name="analysis_unrecognized">Chưa nhận diện được món ăn. Hãy thử ảnh rõ hơn, mô tả cụ thể hơn hoặc nhập tay.</string>
     <string name="analysis_timeout">Phân tích quá thời gian. Hãy thử lại hoặc nhập tay.</string>
+    <string name="analysis_quota">Gemini đã đạt hạn mức. Hãy thử lại sau hoặc nhập tay.</string>
     <string name="analysis_error">Không nhận được kết quả. Kiểm tra kết nối rồi thử lại hoặc nhập tay.</string>
     <string name="analysis_pick_photo">Chọn ảnh</string>
     <string name="analysis_change_photo">Đổi ảnh</string>

@@ -19,11 +19,32 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "1.0"
+        buildConfigField("boolean", "LOCAL_AI", "false")
+    }
+
+    buildFeatures {
+        buildConfig = true
+    }
+
+    buildTypes {
+        create("localDebug") {
+            initWith(getByName("debug"))
+            applicationIdSuffix = ".local"
+            versionNameSuffix = "-local"
+            matchingFallbacks += listOf("debug")
+            buildConfigField("boolean", "LOCAL_AI", "true")
+        }
     }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+configurations.configureEach {
+    if (name.startsWith("localDebug", ignoreCase = true)) {
+        exclude(group = "com.google.firebase", module = "firebase-iid")
     }
 }
 

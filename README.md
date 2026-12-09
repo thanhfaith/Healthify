@@ -33,6 +33,17 @@ Bản debug cũng build được khi chưa có tệp cấu hình. Hai màn hình
 
 ## Chạy luồng ước tính bằng AI
 
+### Demo trên máy ảo với Firebase Spark
+
+1. Tạo khóa Gemini trong Google AI Studio và kiểm tra project của khóa có quyền gọi model. [Tạo khóa](https://aistudio.google.com/apikey) · [Hạn mức Gemini](https://aistudio.google.com/rate-limit)
+2. Mở máy ảo Android. Trong PowerShell tại thư mục dự án, chạy `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\start-local-ai.ps1`. Nhập khóa ở lời nhắc dùng lần đầu. Giữ terminal mở khi demo. Khóa lưu trong `functions/.secret.local`, tệp này được bỏ qua trong Git. Nhấn **Ctrl+C** để dừng và xuất dữ liệu tài khoản thử về `.firebase/local-ai`.
+3. Trong Android Studio, **Sync Gradle**, mở **Build Variants** và chọn **localDebug** cho module `app`. Bấm **Run** trên máy ảo Android. Có thể build bằng `.\gradlew.bat :app:assembleLocalDebug` từ PowerShell.
+4. Mở **Healthify Local**, vào **Đăng ký** và tạo tài khoản thử. Bản này cài riêng với package `com.thanhfaith.healthify.local` và dùng Firebase Auth Emulator. Sau đó mở **Hôm nay → Ước tính AI** và thử mô tả hoặc ảnh món ăn.
+
+Trình khởi động nối các cổng 9099 và 5001 từ máy ảo sang laptop bằng ADB. Model Gemini chạy qua Internet và áp dụng hạn mức của project chứa khóa. Bản `debug` dùng project Firebase của nhóm, còn bản `localDebug` dùng project giả lập `demo-healthify`. [Firebase Emulator Suite](https://firebase.google.com/docs/functions/local-emulator)
+
+### Triển khai để chạy trên Firebase
+
 Máy chủ dùng Firebase Cloud Functions và Gemini 3.5 Flash-Lite. Để triển khai, dùng Node.js 22, Firebase CLI và Firebase project của nhóm trên gói Blaze. Thực hiện từ thư mục dự án, thay `PROJECT_ID` bằng ID cùng project với cấu hình Android. [Tài liệu Cloud Functions](https://firebase.google.com/docs/functions/get-started)
 
 ```powershell

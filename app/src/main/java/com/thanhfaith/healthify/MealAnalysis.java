@@ -18,6 +18,7 @@ import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 final class MealAnalysis {
+    static final String REGION = "us-central1";
     private static final String RESULT = "meal_estimates";
     private static final int MAX_DISHES = 12;
 
@@ -27,7 +28,7 @@ final class MealAnalysis {
         Map<String, Object> payload = new HashMap<>();
         payload.put("version", 2);
         payload.put(description ? "description" : "image", input);
-        return FirebaseFunctions.getInstance("us-central1").getHttpsCallable("estimateMeal")
+        return FirebaseFunctions.getInstance(REGION).getHttpsCallable("estimateMeal")
                 .withTimeout(35, TimeUnit.SECONDS).call(payload);
     }
 
