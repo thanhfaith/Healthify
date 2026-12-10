@@ -24,9 +24,18 @@ if ($LASTEXITCODE -ne 0 -or $devices.Count -ne 1) {
 
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $device = $devices[0]
-$forwardedPorts = @()
+$forwarded = $false
 Push-Location -LiteralPath $projectRoot
 try {
+    $firebaseConfig = Get-Content -LiteralPath 'app/google-services.json' -Raw | ConvertFrom-Json
+    $firebaseProject = $firebaseConfig.project_info.project_id
+    $androidApp = $firebaseConfig.client | Where-Object {
+        $_.client_info.android_client_info.package_name -eq 'com.thanhfaith.healthify'
+    }
+    if (!$firebaseProject -or !$androidApp) {
+        throw 'Use the Firebase configuration for com.thanhfaith.healthify in app/google-services.json.'
+    }
+
     $secretFile = Join-Path $projectRoot 'functions/.secret.local'
     if (!(Test-Path -LiteralPath $secretFile)) {
         $secret = Read-Host 'Gemini API key (hidden)' -AsSecureString
@@ -49,25 +58,17 @@ try {
         }
     }
 
-    foreach ($port in 9099, 5001) {
-        & $adb -s $device reverse "tcp:$port" "tcp:$port"
-        if ($LASTEXITCODE -ne 0) {
-            exit $LASTEXITCODE
-        }
-        $forwardedPorts += $port
+    & $adb -s $device reverse 'tcp:5001' 'tcp:5001'
+    if ($LASTEXITCODE -ne 0) {
+        exit $LASTEXITCODE
     }
+    $forwarded = $true
 
-    $dataPath = '.firebase/local-ai'
-    $firebaseArgs = @('--yes', 'firebase-tools', 'emulators:start', '--only', 'auth,functions',
-        '--project', 'demo-healthify', "--export-on-exit=$dataPath")
-    if (Test-Path -LiteralPath "$dataPath/firebase-export-metadata.json") {
-        $firebaseArgs += "--import=$dataPath"
-    }
-    & npx.cmd @firebaseArgs
+    & npx.cmd --yes firebase-tools emulators:start --only functions --project $firebaseProject
     exit $LASTEXITCODE
 } finally {
-    foreach ($port in $forwardedPorts) {
-        & $adb -s $device reverse --remove "tcp:$port"
+    if ($forwarded) {
+        & $adb -s $device reverse --remove 'tcp:5001'
     }
     Pop-Location
 }

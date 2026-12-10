@@ -7,7 +7,7 @@ import androidx.core.content.IntentCompat;
 
 import com.google.android.gms.tasks.Task;
 import com.google.firebase.functions.FirebaseFunctions;
-import com.google.firebase.functions.HttpsCallableResult;
+import com.google.android.gms.tasks.Tasks;
 import com.thanhfaith.healthify.JournalDatabase.Dish;
 
 import java.util.ArrayList;
@@ -18,18 +18,24 @@ import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 final class MealAnalysis {
-    static final String REGION = "us-central1";
+    private static final String REGION = "us-central1";
     private static final String RESULT = "meal_estimates";
     private static final int MAX_DISHES = 12;
 
     private MealAnalysis() {}
 
-    static Task<HttpsCallableResult> request(String input, boolean description) {
+    static Task<List<Dish>> request(String input, boolean description) {
+        if (!BuildConfig.USE_LOCAL_FUNCTIONS) {
+            return CloudMealAnalysis.request(input, description);
+        }
         Map<String, Object> payload = new HashMap<>();
         payload.put("version", 2);
         payload.put(description ? "description" : "image", input);
-        return FirebaseFunctions.getInstance(REGION).getHttpsCallable("estimateMeal")
-                .withTimeout(35, TimeUnit.SECONDS).call(payload);
+        FirebaseFunctions functions = FirebaseFunctions.getInstance(REGION);
+        functions.useEmulator("127.0.0.1", 5001);
+        return functions.getHttpsCallable("estimateMeal")
+                .withTimeout(35, TimeUnit.SECONDS).call(payload)
+                .onSuccessTask(result -> Tasks.forResult(parse(result.getData())));
     }
 
     static List<Dish> parse(Object data) {

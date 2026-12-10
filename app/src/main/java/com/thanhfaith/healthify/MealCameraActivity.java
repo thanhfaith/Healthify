@@ -397,6 +397,15 @@ public class MealCameraActivity extends ComponentActivity {
             }
             if (!task.isSuccessful()) {
                 Exception cause = task.getException();
+                if (cause instanceof com.google.firebase.ai.type.QuotaExceededException) {
+                    end(R.string.analysis_quota);
+                    return;
+                }
+                if (cause instanceof java.util.concurrent.TimeoutException
+                        || cause instanceof com.google.firebase.ai.type.RequestTimeoutException) {
+                    end(R.string.analysis_timeout);
+                    return;
+                }
                 FirebaseFunctionsException.Code code = cause instanceof FirebaseFunctionsException error
                         ? error.getCode() : FirebaseFunctionsException.Code.UNKNOWN;
                 end(switch (code) {
@@ -407,7 +416,7 @@ public class MealCameraActivity extends ComponentActivity {
                 return;
             }
             try {
-                List<Dish> dishes = MealAnalysis.parse(task.getResult().getData());
+                List<Dish> dishes = task.getResult();
                 if (dishes.isEmpty()) {
                     end(R.string.analysis_unrecognized);
                 } else {

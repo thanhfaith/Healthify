@@ -1,4 +1,6 @@
 const { setTimeout: delay } = require("node:timers/promises");
+const { getApps, initializeApp } = require("firebase-admin/app");
+const { getAuth } = require("firebase-admin/auth");
 const { defineSecret } = require("firebase-functions/params");
 const { HttpsError, onCall } = require("firebase-functions/v2/https");
 const { warn } = require("firebase-functions/logger");
@@ -108,15 +110,40 @@ function readEstimate(payload, legacy) {
   return { status: "ok", dishes: result.dishes.map(readDish) };
 }
 
+async function requireMealUser(request) {
+  const unauthorized = new HttpsError("unauthenticated", "Sign in to estimate a meal.");
+  if (!request.auth?.uid) {
+    throw unauthorized;
+  }
+  if (process.env.FUNCTIONS_EMULATOR !== "true") {
+    return;
+  }
+  // The callable emulator can decode unverified tokens. This demo uses real Firebase Auth.
+  if (process.env.FIREBASE_AUTH_EMULATOR_HOST) {
+    throw new HttpsError("failed-precondition", "Run Functions Emulator without Auth Emulator.");
+  }
+  const token = request.rawRequest.get("Authorization")?.match(/^Bearer (\S+)$/i)?.[1];
+  if (!token) {
+    throw unauthorized;
+  }
+  let user;
+  try {
+    user = await getAuth(getApps()[0] ?? initializeApp()).verifyIdToken(token);
+  } catch {
+    throw unauthorized;
+  }
+  if (user.uid !== request.auth.uid) {
+    throw unauthorized;
+  }
+}
+
 exports.estimateMeal = onCall({
   region: "us-central1",
   timeoutSeconds: 40,
   maxInstances: 2,
   secrets: [geminiKey],
 }, async request => {
-  if (!request.auth?.uid) {
-    throw new HttpsError("unauthenticated", "Sign in to estimate a meal.");
-  }
+  await requireMealUser(request);
   const { legacy, parts } = readInput(request.data);
   const signal = AbortSignal.timeout(25_000);
   try {

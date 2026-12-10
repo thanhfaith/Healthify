@@ -14,6 +14,7 @@ val localSettings = providers.fileContents(rootProject.layout.projectDirectory.f
 val facebookAppId = localSettings.getProperty("facebook.appId", "").trim()
 val facebookClientToken = localSettings.getProperty("facebook.clientToken", "").trim()
 val facebookLoginConfigured = facebookAppId.matches(Regex("[0-9]+")) && facebookClientToken.isNotEmpty()
+val useLocalFunctions = localSettings.getProperty("ai.useLocalFunctions", "false").toBoolean()
 
 android {
     namespace = "com.thanhfaith.healthify"
@@ -23,11 +24,11 @@ android {
 
     defaultConfig {
         applicationId = "com.thanhfaith.healthify"
-        minSdk = 23
+        minSdk = 24
         targetSdk = 37
         versionCode = 1
         versionName = "1.0"
-        buildConfigField("boolean", "LOCAL_AI", "false")
+        buildConfigField("boolean", "USE_LOCAL_FUNCTIONS", "false")
         resValue("string", "facebook_app_id", facebookAppId)
         resValue("string", "facebook_client_token", facebookClientToken)
         manifestPlaceholders["facebookLoginConfigured"] = facebookLoginConfigured.toString()
@@ -39,27 +40,17 @@ android {
     }
 
     buildTypes {
-        create("localDebug") {
-            initWith(getByName("debug"))
-            applicationIdSuffix = ".local"
-            versionNameSuffix = "-local"
-            matchingFallbacks += listOf("debug")
-            buildConfigField("boolean", "LOCAL_AI", "true")
-            manifestPlaceholders["facebookLoginConfigured"] = "false"
-            resValue("string", "facebook_app_id", "")
-            resValue("string", "facebook_client_token", "")
+        getByName("debug") {
+            buildConfigField("boolean", "USE_LOCAL_FUNCTIONS", useLocalFunctions.toString())
+            manifestPlaceholders["localFunctionsCleartext"] = useLocalFunctions.toString()
+            manifestPlaceholders["localFunctionsNetworkConfig"] =
+                if (useLocalFunctions) "@xml/local_network_security" else "@null"
         }
     }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
-    }
-}
-
-configurations.configureEach {
-    if (name.startsWith("localDebug", ignoreCase = true)) {
-        exclude(group = "com.google.firebase", module = "firebase-iid")
     }
 }
 
@@ -76,6 +67,9 @@ dependencies {
     implementation("com.facebook.android:facebook-login:19.0.1")
     implementation("com.google.firebase:firebase-auth:24.0.1")
     implementation("com.google.firebase:firebase-functions:22.1.0")
+    implementation("com.google.firebase:firebase-ai:18.3.0")
+    implementation("com.google.firebase:firebase-appcheck-playintegrity:20.1.1")
+    implementation("com.google.guava:guava:33.3.1-android")
     implementation("androidx.room:room-runtime:2.8.4")
     annotationProcessor("androidx.room:room-compiler:2.8.4")
     implementation("androidx.camera:camera-camera2:1.6.2")

@@ -120,7 +120,7 @@ public class MainActivity extends ComponentActivity {
         enableLightSystemBars(this);
         auth = AccountAuth.configuredInstance(this);
         request = new ViewModelProvider(this).get(AuthRequest.class);
-        if (!BuildConfig.LOCAL_AI && auth != null && FacebookSdk.isInitialized()) {
+        if (auth != null && FacebookSdk.isInitialized()) {
             facebookPending = state != null && state.getBoolean("facebookPending");
             setupFacebookLogin();
         }
@@ -268,9 +268,7 @@ public class MainActivity extends ComponentActivity {
         switchForm.setText(createAccount ? R.string.open_login : R.string.open_registration);
         switchForm.setOnClickListener(view -> showAuth(!createAccount));
         submit.setOnClickListener(view -> submit());
-        googleSignIn.setVisibility(BuildConfig.LOCAL_AI ? View.GONE : View.VISIBLE);
         googleSignIn.setOnClickListener(view -> signInWithGoogle());
-        facebookSignIn.setVisibility(BuildConfig.LOCAL_AI ? View.GONE : View.VISIBLE);
         facebookSignIn.setOnClickListener(view -> signInWithFacebook());
         EditText lastField = createAccount ? confirmPassword : password;
         lastField.setOnEditorActionListener((view, actionId, event) -> {
@@ -319,7 +317,7 @@ public class MainActivity extends ComponentActivity {
     }
 
     private void signInWithGoogle() {
-        if (BuildConfig.LOCAL_AI || auth == null || authBusy()) {
+        if (auth == null || authBusy()) {
             return;
         }
         String clientId = AccountAuth.googleWebClientId(this);
@@ -415,7 +413,7 @@ public class MainActivity extends ComponentActivity {
     }
 
     private void signInWithFacebook() {
-        if (BuildConfig.LOCAL_AI || auth == null || authBusy()) {
+        if (auth == null || authBusy()) {
             return;
         }
         if (facebookLogin == null) {

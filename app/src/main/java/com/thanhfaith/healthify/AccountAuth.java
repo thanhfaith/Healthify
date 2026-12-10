@@ -14,13 +14,11 @@ import com.facebook.login.LoginManager;
 import com.google.android.gms.tasks.Task;
 import com.google.firebase.FirebaseApp;
 import com.google.firebase.FirebaseNetworkException;
-import com.google.firebase.FirebaseOptions;
 import com.google.firebase.FirebaseTooManyRequestsException;
 import com.google.firebase.auth.AuthResult;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseAuthException;
 import com.google.firebase.auth.FirebaseUser;
-import com.google.firebase.functions.FirebaseFunctions;
 
 final class AccountAuth {
     enum Method {
@@ -34,9 +32,6 @@ final class AccountAuth {
             this.invalidCredentialMessage = invalidCredentialMessage;
         }
     }
-
-    private static final String EMULATOR_HOST = "127.0.0.1";
-    private static FirebaseAuth localAuth;
 
     private AccountAuth() {}
 
@@ -53,23 +48,8 @@ final class AccountAuth {
         return context.getString(R.string.account_short_id, uid.substring(Math.max(0, uid.length() - 8)));
     }
 
-    static synchronized FirebaseAuth configuredInstance(Context context) {
+    static FirebaseAuth configuredInstance(Context context) {
         FirebaseApp app = FirebaseApp.initializeApp(context);
-        if (BuildConfig.LOCAL_AI) {
-            if (localAuth == null) {
-                if (app == null) {
-                    app = FirebaseApp.initializeApp(context, new FirebaseOptions.Builder()
-                            .setApplicationId("1:123456789012:android:0000000000000000")
-                            .setProjectId("demo-healthify")
-                            .setApiKey("healthify-emulator-only")
-                            .build());
-                }
-                localAuth = FirebaseAuth.getInstance(app);
-                localAuth.useEmulator(EMULATOR_HOST, 9099);
-                FirebaseFunctions.getInstance(app, MealAnalysis.REGION).useEmulator(EMULATOR_HOST, 5001);
-            }
-            return localAuth;
-        }
         return app == null ? null : FirebaseAuth.getInstance(app);
     }
 
@@ -93,7 +73,7 @@ final class AccountAuth {
         if (FacebookSdk.isInitialized()) {
             LoginManager.getInstance().logOut();
         }
-        if (!BuildConfig.LOCAL_AI && !googleWebClientId(context).isEmpty()) {
+        if (!googleWebClientId(context).isEmpty()) {
             CredentialManager.create(context.getApplicationContext()).clearCredentialStateAsync(
                     new ClearCredentialStateRequest(), null, ContextCompat.getMainExecutor(context),
                     new CredentialManagerCallback<Void, ClearCredentialException>() {
