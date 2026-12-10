@@ -16,6 +16,8 @@
         android:id="@+id/water_heading"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:drawableStart="@drawable/ic_health_water"
+        android:drawablePadding="6dp"
         android:text="@string/water_title"
         android:textColor="@color/primary"
         android:textSize="15sp"

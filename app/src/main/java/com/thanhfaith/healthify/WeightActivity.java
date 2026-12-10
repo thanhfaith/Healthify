@@ -4,7 +4,9 @@ import android.app.AlertDialog;
 import android.app.DatePickerDialog;
 import android.app.TimePickerDialog;
 import android.os.Bundle;
+import android.text.Editable;
 import android.text.InputType;
+import android.text.TextWatcher;
 import android.text.method.DigitsKeyListener;
 import android.view.View;
 import android.view.WindowManager;
@@ -44,8 +46,10 @@ public class WeightActivity extends ComponentActivity {
     private int days = WEEK;
     private int loadVersion;
     private Integer targetGrams;
+    private Integer latestHeightMm;
     private AlertDialog activeDialog;
     private EditText editorInput;
+    private EditText editorHeight;
     private Calendar editorDate;
     private long editorId;
     private boolean saving;
@@ -75,9 +79,9 @@ public class WeightActivity extends ComponentActivity {
 
         findViewById(R.id.weight_back).setOnClickListener(view -> finish());
         findViewById(R.id.add_weight).setOnClickListener(view ->
-                openEditor(NEW_ENTRY, "", System.currentTimeMillis()));
+                openEditor(NEW_ENTRY, "", centimeters(latestHeightMm), System.currentTimeMillis()));
         findViewById(R.id.edit_weight_goal).setOnClickListener(view ->
-                openEditor(GOAL, targetGrams == null ? "" : kilograms(targetGrams), 0));
+                openEditor(GOAL, targetGrams == null ? "" : kilograms(targetGrams), "", 0));
         findViewById(R.id.retry_weight).setOnClickListener(view -> load());
         if (state != null) {
             days = state.getInt("days", WEEK);
@@ -89,7 +93,8 @@ public class WeightActivity extends ComponentActivity {
             load();
         });
         if (state != null && state.containsKey("entryId")) {
-            openEditor(state.getLong("entryId"), state.getString("draft"), state.getLong("date"));
+            openEditor(state.getLong("entryId"), state.getString("draft"),
+                    state.getString("heightDraft", ""), state.getLong("date"));
         }
     }
 
@@ -118,6 +123,9 @@ public class WeightActivity extends ComponentActivity {
         if (editorInput != null && !saving) {
             state.putLong("entryId", editorId);
             state.putString("draft", editorInput.getText().toString());
+            if (editorHeight != null) {
+                state.putString("heightDraft", editorHeight.getText().toString());
+            }
             state.putLong("date", editorDate.getTimeInMillis());
         }
         super.onSaveInstanceState(state);
@@ -147,7 +155,8 @@ public class WeightActivity extends ComponentActivity {
             try {
                 var dao = database.weight();
                 Snapshot data = database.runInTransaction(() ->
-                        new Snapshot(dao.latest(uid), dao.goal(uid), dao.entries(uid, start)));
+                        new Snapshot(dao.latest(uid), dao.goal(uid), dao.latestHeight(uid),
+                                dao.entries(uid, start)));
                 runOnUiThread(() -> {
                     if (version == loadVersion && canRender()) {
                         render(data, start, end);
@@ -177,13 +186,17 @@ public class WeightActivity extends ComponentActivity {
 
     private void render(Snapshot data, long start, long end) {
         targetGrams = data.goal;
+        latestHeightMm = data.latestHeightMm;
         WeightEntry latest = data.latest;
         TextView latestValue = findViewById(R.id.weight_latest_value);
         TextView latestDate = findViewById(R.id.weight_latest_date);
         latestValue.setText(latest == null ? getString(R.string.weight_no_value) : value(latest.grams));
         latestDate.setVisibility(latest == null ? View.GONE : View.VISIBLE);
+        TextView latestBmi = findViewById(R.id.weight_latest_bmi);
+        latestBmi.setVisibility(View.GONE);
         if (latest != null) {
             latestDate.setText(formatDate("dd/MM/yyyy · HH:mm", latest.measuredAt));
+            bindBmi(latestBmi, latest);
         }
         TextView goalValue = findViewById(R.id.weight_goal_value);
         goalValue.setText(data.goal == null ? getString(R.string.weight_no_goal) : value(data.goal));
@@ -215,9 +228,11 @@ public class WeightActivity extends ComponentActivity {
             String date = formatDate("dd/MM/yyyy · HH:mm", entry.measuredAt);
             ((TextView) row.findViewById(R.id.weight_row_value)).setText(weight);
             ((TextView) row.findViewById(R.id.weight_row_date)).setText(date);
+            bindBmi(row.findViewById(R.id.weight_row_bmi), entry);
             View edit = row.findViewById(R.id.edit_weight);
             edit.setContentDescription(getString(R.string.weight_edit_description, weight, date));
-            edit.setOnClickListener(view -> openEditor(entry.id, kilograms(entry.grams), entry.measuredAt));
+            edit.setOnClickListener(view -> openEditor(entry.id, kilograms(entry.grams),
+                    centimeters(entry.heightMm), entry.measuredAt));
             View delete = row.findViewById(R.id.delete_weight);
             delete.setContentDescription(getString(R.string.weight_delete_description, weight, date));
             delete.setOnClickListener(view -> confirmDelete(entry.id, weight, date));
@@ -225,7 +240,15 @@ public class WeightActivity extends ComponentActivity {
         }
     }
 
-    private void openEditor(long id, String draft, long timestamp) {
+    private void bindBmi(TextView view, WeightEntry entry) {
+        if (entry.heightMm != null && entry.heightMm > 0) {
+            view.setText(getString(R.string.weight_height_bmi_format,
+                    centimeters(entry.heightMm), bmi(entry.grams, entry.heightMm)));
+            view.setVisibility(View.VISIBLE);
+        }
+    }
+
+    private void openEditor(long id, String draft, String heightDraft, long timestamp) {
         if (activeDialog != null || !canRender()) {
             return;
         }
@@ -237,14 +260,16 @@ public class WeightActivity extends ComponentActivity {
         editorDate.set(Calendar.MILLISECOND, 0);
         View content = getLayoutInflater().inflate(R.layout.dialog_weight, null);
         editorInput = content.findViewById(R.id.weight_input);
-        editorInput.setKeyListener(DigitsKeyListener.getInstance("0123456789.,"));
-        editorInput.setRawInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
-        editorInput.setText(draft);
+        bindDecimalInput(editorInput, draft);
         TextView status = content.findViewById(R.id.weight_editor_status);
         if (goal) {
             ((TextView) content.findViewById(R.id.weight_input_label)).setText(R.string.weight_goal_input_label);
             content.findViewById(R.id.weight_record_fields).setVisibility(View.GONE);
+            content.findViewById(R.id.weight_height_fields).setVisibility(View.GONE);
         } else {
+            editorHeight = content.findViewById(R.id.weight_height_input);
+            bindDecimalInput(editorHeight, heightDraft);
+            bindBmiPreview(content.findViewById(R.id.weight_bmi_preview));
             bindDateAndTime(content, status);
         }
         int title = goal ? (draft.isEmpty() ? R.string.weight_set_goal : R.string.weight_edit_goal)
@@ -258,11 +283,21 @@ public class WeightActivity extends ComponentActivity {
         showDialog(dialog);
         dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
-            int grams = parseGrams(editorInput.getText().toString());
+            int grams = parseDecimal(editorInput.getText().toString(), 3);
             if (grams <= 0) {
                 editorInput.requestFocus();
                 editorInput.setError(getString(R.string.weight_invalid_value));
                 return;
+            }
+            Integer heightMm = null;
+            if (!goal && editorHeight.length() > 0) {
+                int height = parseHeight(editorHeight.getText().toString());
+                if (height == 0) {
+                    editorHeight.requestFocus();
+                    editorHeight.setError(getString(R.string.weight_invalid_height));
+                    return;
+                }
+                heightMm = height;
             }
             long measuredAt = editorDate.getTimeInMillis();
             if (!goal && measuredAt > System.currentTimeMillis()) {
@@ -271,8 +306,34 @@ public class WeightActivity extends ComponentActivity {
                 return;
             }
             status.setVisibility(View.GONE);
-            write(dialog, status, () -> save(id, grams, measuredAt), goal ? null : measuredAt);
+            Integer savedHeight = heightMm;
+            write(dialog, status, () -> save(id, grams, savedHeight, measuredAt), goal ? null : measuredAt);
         });
+    }
+
+    private static void bindDecimalInput(EditText field, String draft) {
+        field.setKeyListener(DigitsKeyListener.getInstance("0123456789.,"));
+        field.setRawInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        field.setText(draft);
+    }
+
+    private void bindBmiPreview(TextView preview) {
+        TextWatcher watcher = new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence text, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence text, int start, int before, int count) {
+                int grams = parseDecimal(editorInput.getText().toString(), 3);
+                int height = parseHeight(editorHeight.getText().toString());
+                boolean valid = grams > 0 && height > 0;
+                if (valid) {
+                    preview.setText(getString(R.string.weight_bmi_format, bmi(grams, height)));
+                }
+                preview.setVisibility(valid ? View.VISIBLE : View.GONE);
+            }
+            @Override public void afterTextChanged(Editable text) {}
+        };
+        editorInput.addTextChangedListener(watcher);
+        editorHeight.addTextChangedListener(watcher);
+        watcher.onTextChanged("", 0, 0, 0);
     }
 
     private void bindDateAndTime(View content, TextView status) {
@@ -301,7 +362,7 @@ public class WeightActivity extends ComponentActivity {
         }, editorDate.get(Calendar.HOUR_OF_DAY), editorDate.get(Calendar.MINUTE), true).show());
     }
 
-    private void save(long id, int grams, long timestamp) {
+    private void save(long id, int grams, Integer heightMm, long timestamp) {
         var dao = database.weight();
         if (id == GOAL) {
             WeightGoal goal = new WeightGoal();
@@ -312,10 +373,11 @@ public class WeightActivity extends ComponentActivity {
             WeightEntry entry = new WeightEntry();
             entry.uid = uid;
             entry.grams = grams;
+            entry.heightMm = heightMm;
             entry.measuredAt = timestamp;
             dao.insert(entry);
         } else {
-            dao.edit(uid, id, grams, timestamp);
+            dao.edit(uid, id, grams, heightMm, timestamp);
         }
     }
 
@@ -338,6 +400,7 @@ public class WeightActivity extends ComponentActivity {
         dialog.setOnDismissListener(unused -> {
             activeDialog = null;
             editorInput = null;
+            editorHeight = null;
         });
         dialog.show();
     }
@@ -410,13 +473,28 @@ public class WeightActivity extends ComponentActivity {
         return date;
     }
 
-    private static int parseGrams(String input) {
+    private static int parseDecimal(String input, int scale) {
         try {
             BigDecimal number = new BigDecimal(input.trim().replace(',', '.'));
-            return number.scale() <= 3 ? number.movePointRight(3).intValueExact() : 0;
+            return number.scale() <= scale ? number.movePointRight(scale).intValueExact() : 0;
         } catch (NumberFormatException | ArithmeticException error) {
             return 0;
         }
+    }
+
+    private static int parseHeight(String input) {
+        int millimeters = parseDecimal(input, 1);
+        return millimeters > 0 && millimeters <= 3000 ? millimeters : 0;
+    }
+
+    private static String centimeters(Integer millimeters) {
+        return millimeters == null ? ""
+                : BigDecimal.valueOf(millimeters, 1).stripTrailingZeros().toPlainString().replace('.', ',');
+    }
+
+    static String bmi(int grams, int millimeters) {
+        double meters = millimeters / 1000.0;
+        return String.format(Locale.forLanguageTag("vi-VN"), "%.1f", (grams / 1000.0) / (meters * meters));
     }
 
     static String kilograms(long grams) {
@@ -431,5 +509,5 @@ public class WeightActivity extends ComponentActivity {
         return new SimpleDateFormat(pattern, Locale.forLanguageTag("vi-VN")).format(new Date(timestamp));
     }
 
-    private record Snapshot(WeightEntry latest, Integer goal, List<WeightEntry> entries) {}
+    private record Snapshot(WeightEntry latest, Integer goal, Integer latestHeightMm, List<WeightEntry> entries) {}
 }

@@ -67,6 +67,8 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="start|center_vertical"
+                    android:drawableStart="@drawable/ic_health_flag"
+                    android:drawablePadding="8dp"
                     android:text="@string/daily_goal_title"
                     android:textSize="18sp"
                     android:textStyle="bold" />
@@ -99,6 +101,8 @@
                     android:minHeight="56dp"
                     android:saveEnabled="false"
                     android:switchPadding="12dp"
+                    android:drawableStart="@drawable/ic_health_water"
+                    android:drawablePadding="8dp"
                     android:text="@string/water_enable"
                     android:textColor="@color/ink"
                     android:textSize="16sp" />
@@ -164,6 +168,9 @@
                 android:gravity="start|center_vertical"
                 android:paddingStart="16dp"
                 android:paddingEnd="16dp"
+                android:drawableStart="@drawable/ic_reminder"
+                android:drawableTint="@color/primary"
+                android:drawablePadding="8dp"
                 android:text="@string/reminders_title"
                 android:textSize="18sp"
                 android:textStyle="bold" />

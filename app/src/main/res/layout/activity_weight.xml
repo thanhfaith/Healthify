@@ -34,12 +34,12 @@
             android:background="@drawable/journal_card"
             android:baselineAligned="false"
             android:orientation="horizontal"
-            android:padding="14dp">
+            android:padding="12dp">
 
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="10dp"
+                android:layout_marginEnd="8dp"
                 android:layout_weight="1"
                 android:orientation="vertical">
 
@@ -60,36 +60,49 @@
                     android:textStyle="bold" />
 
                 <TextView
-                    android:id="@+id/weight_latest_date"
+                    android:id="@+id/weight_latest_bmi"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:textColor="@color/muted"
+                    android:layout_marginTop="6dp"
+                    android:textColor="@color/primary"
                     android:visibility="gone" />
             </LinearLayout>
 
-            <LinearLayout
+            <FrameLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView
-                    android:layout_width="match_parent"
+                android:layout_weight="1">
+                <LinearLayout
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/weight_goal"
-                    android:textColor="@color/muted" />
+                    android:layout_gravity="end"
+                    android:orientation="vertical">
 
-                <TextView
-                    android:id="@+id/weight_goal_value"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:text="@string/weight_no_value"
-                    android:textColor="@color/ink"
-                    android:textSize="24sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/weight_goal"
+                        android:textColor="@color/muted" />
+
+                    <TextView
+                        android:id="@+id/weight_goal_value"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="@string/weight_no_value"
+                        android:textColor="@color/ink"
+                        android:textSize="24sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/weight_latest_date"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:textColor="@color/muted"
+                        android:visibility="gone" />
+                </LinearLayout>
+            </FrameLayout>
         </LinearLayout>
 
         <Button

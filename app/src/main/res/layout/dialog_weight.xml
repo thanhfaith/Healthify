@@ -25,6 +25,36 @@
             android:selectAllOnFocus="true" />
 
         <LinearLayout
+            android:id="@+id/weight_height_fields"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/HealthifyLabel"
+                android:labelFor="@id/weight_height_input"
+                android:text="@string/weight_height_label" />
+
+            <EditText
+                android:id="@+id/weight_height_input"
+                style="@style/HealthifyInput"
+                android:hint="@string/weight_height_hint"
+                android:importantForAutofill="no"
+                android:inputType="numberDecimal"
+                android:maxLength="10"
+                android:selectAllOnFocus="true" />
+
+            <TextView
+                android:id="@+id/weight_bmi_preview"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:textColor="@color/primary"
+                android:textStyle="bold"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <LinearLayout
             android:id="@+id/weight_record_fields"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

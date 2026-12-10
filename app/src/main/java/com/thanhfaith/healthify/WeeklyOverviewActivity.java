@@ -232,7 +232,7 @@ public class WeeklyOverviewActivity extends ComponentActivity {
     }
 
     private static long remaining(Goal goal, DailyCalories calories) {
-        return goal.calories - calories.intake + calories.burned;
+        return goal.calories - goal.intakeForGoal(calories.intake, calories.burned);
     }
 
     private static List<Day> weekDays(Calendar date, boolean previousWeek) {

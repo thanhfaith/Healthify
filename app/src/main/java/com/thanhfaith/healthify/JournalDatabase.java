@@ -30,7 +30,7 @@ import java.util.concurrent.Executors;
         JournalDatabase.Workout.class, JournalDatabase.WeightEntry.class,
         JournalDatabase.WeightGoal.class, JournalDatabase.MealItem.class,
         JournalDatabase.MealTemplate.class, JournalDatabase.TemplateItem.class},
-        version = 6, exportSchema = false)
+        version = 8, exportSchema = false)
 public abstract class JournalDatabase extends RoomDatabase {
     static final ExecutorService IO = Executors.newSingleThreadExecutor();
     private static final Migration MIGRATION_1_2 = new Migration(1, 2) {
@@ -96,6 +96,18 @@ public abstract class JournalDatabase extends RoomDatabase {
             database.execSQL("CREATE INDEX index_template_items_templateId ON template_items (templateId)");
         }
     };
+    private static final Migration MIGRATION_6_7 = new Migration(6, 7) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase database) {
+            database.execSQL("ALTER TABLE weight_entries ADD COLUMN heightMm INTEGER");
+        }
+    };
+    private static final Migration MIGRATION_7_8 = new Migration(7, 8) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase database) {
+            database.execSQL("ALTER TABLE goals ADD COLUMN includesActivity INTEGER NOT NULL DEFAULT 0");
+        }
+    };
     private static JournalDatabase instance;
 
     static synchronized JournalDatabase open(Context context) {
@@ -103,7 +115,7 @@ public abstract class JournalDatabase extends RoomDatabase {
             instance = Room.databaseBuilder(context.getApplicationContext(),
                             JournalDatabase.class, "healthify.db")
                     .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5,
-                            MIGRATION_5_6)
+                            MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
                     .build();
         }
         return instance;
@@ -166,6 +178,12 @@ public abstract class JournalDatabase extends RoomDatabase {
     public static class Goal {
         @PrimaryKey @NonNull public String uid = "";
         public int calories;
+        @ColumnInfo(name = "includesActivity", defaultValue = "0")
+        public boolean calculated;
+
+        long intakeForGoal(long food, long exercise) {
+            return food - exercise;
+        }
     }
 
     @Entity(tableName = "water_preferences")
@@ -199,6 +217,7 @@ public abstract class JournalDatabase extends RoomDatabase {
         @NonNull public String uid = "";
         public long measuredAt;
         public int grams;
+        public Integer heightMm;
     }
 
     @Entity(tableName = "weight_goals")
@@ -220,6 +239,10 @@ public abstract class JournalDatabase extends RoomDatabase {
                 + "ORDER BY measuredAt DESC, id DESC LIMIT 1")
         WeightEntry latest(String uid);
 
+        @Query("SELECT heightMm FROM weight_entries WHERE uid = :uid AND heightMm IS NOT NULL "
+                + "ORDER BY measuredAt DESC, id DESC LIMIT 1")
+        Integer latestHeight(String uid);
+
         @Query("SELECT * FROM weight_entries WHERE uid = :uid AND measuredAt >= :start "
                 + "ORDER BY measuredAt DESC, id DESC")
         List<WeightEntry> entries(String uid, long start);
@@ -233,9 +256,9 @@ public abstract class JournalDatabase extends RoomDatabase {
         @Insert
         void insert(WeightEntry entry);
 
-        @Query("UPDATE weight_entries SET grams = :grams, measuredAt = :measuredAt "
+        @Query("UPDATE weight_entries SET grams = :grams, heightMm = :heightMm, measuredAt = :measuredAt "
                 + "WHERE uid = :uid AND id = :id")
-        void edit(String uid, long id, int grams, long measuredAt);
+        void edit(String uid, long id, int grams, Integer heightMm, long measuredAt);
 
         @Query("DELETE FROM weight_entries WHERE uid = :uid AND id = :id")
         void delete(String uid, long id);
@@ -352,10 +375,28 @@ public abstract class JournalDatabase extends RoomDatabase {
         @Query("SELECT * FROM meal_templates WHERE uid = :uid ORDER BY id DESC")
         List<MealTemplate> templates(String uid);
 
-        @Query("SELECT i.name, i.portion, i.calories, i.carbMg, i.proteinMg, i.fatMg "
+        @Query("SELECT i.* "
                 + "FROM template_items i JOIN meal_templates t ON t.id = i.templateId "
                 + "WHERE t.uid = :uid AND t.id = :id ORDER BY i.id")
-        List<Dish> templateDishes(String uid, long id);
+        List<TemplateItem> templateItems(String uid, long id);
+
+        @Query("DELETE FROM meal_templates WHERE uid = :uid AND id = :id")
+        void deleteTemplate(String uid, long id);
+
+        @Query("DELETE FROM template_items WHERE id = :itemId AND templateId = :templateId "
+                + "AND templateId IN (SELECT id FROM meal_templates WHERE uid = :uid)")
+        int deleteTemplateItem(String uid, long templateId, long itemId);
+
+        @Query("DELETE FROM meal_templates WHERE uid = :uid AND id = :id "
+                + "AND NOT EXISTS (SELECT 1 FROM template_items WHERE templateId = :id)")
+        void deleteEmptyTemplate(String uid, long id);
+
+        @Transaction
+        default void removeTemplateItem(String uid, long templateId, long itemId) {
+            if (deleteTemplateItem(uid, templateId, itemId) > 0) {
+                deleteEmptyTemplate(uid, templateId);
+            }
+        }
 
         @Insert
         long insertTemplate(MealTemplate template);

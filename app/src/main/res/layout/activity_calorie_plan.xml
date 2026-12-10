@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/screen"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:paddingHorizontal="14dp">
+        <Button
+            android:id="@+id/calorie_back"
+            style="@style/HealthifyTextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/back" />
+        <TextView
+            android:id="@+id/calorie_step_count"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="end"
+            android:paddingEnd="10dp"
+            android:textColor="@color/muted"
+            android:textSize="13sp" />
+    </LinearLayout>
+
+    <ProgressBar
+        android:id="@+id/calorie_progress"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent"
+        android:layout_height="6dp"
+        android:layout_marginHorizontal="24dp"
+        android:importantForAccessibility="no"
+        android:progressBackgroundTint="@color/journal_track"
+        android:progressTint="@color/primary" />
+
+    <ScrollView
+        android:id="@+id/calorie_scroll"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:focusableInTouchMode="true"
+            android:orientation="vertical"
+            android:paddingHorizontal="24dp"
+            android:paddingTop="26dp"
+            android:paddingBottom="16dp">
+            <TextView
+                android:id="@+id/calorie_question"
+                style="@style/HealthifyTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="28sp" />
+            <TextView
+                android:id="@+id/calorie_help"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:textColor="@color/muted"
+                android:textSize="15sp"
+                android:visibility="gone" />
+
+            <RadioGroup
+                android:id="@+id/calorie_choices"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
+                android:orientation="vertical"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/calorie_input_label"
+                style="@style/HealthifyLabel"
+                android:labelFor="@id/calorie_input"
+                android:visibility="gone" />
+            <EditText
+                android:id="@+id/calorie_input"
+                style="@style/HealthifyInput"
+                android:importantForAutofill="no"
+                android:maxLength="8"
+                android:saveEnabled="false"
+                android:visibility="gone" />
+            <EditText
+                android:id="@+id/calorie_age_input"
+                style="@style/HealthifyInput"
+                android:focusableInTouchMode="true"
+                android:hint="@string/calorie_plan_age_hint"
+                android:imeOptions="actionNext"
+                android:importantForAutofill="no"
+                android:inputType="number"
+                android:maxLength="3"
+                android:saveEnabled="false"
+                android:selectAllOnFocus="true"
+                android:singleLine="true"
+                android:visibility="gone" />
+
+            <LinearLayout
+                android:id="@+id/calorie_result"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
+                android:background="@drawable/journal_card"
+                android:orientation="vertical"
+                android:padding="18dp"
+                android:visibility="gone">
+                <TextView
+                    android:id="@+id/calorie_result_value"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textColor="@color/primary"
+                    android:textSize="30sp"
+                    android:textStyle="bold" />
+                <TextView
+                    android:id="@+id/calorie_result_details"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:textColor="@color/ink"
+                    android:textSize="15sp" />
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:text="@string/calorie_plan_result_note"
+                    android:textColor="@color/muted"
+                    android:textSize="14sp" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/calorie_error"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:accessibilityLiveRegion="polite"
+                android:textColor="@color/error"
+                android:visibility="gone" />
+        </LinearLayout>
+    </ScrollView>
+
+    <Button
+        android:id="@+id/calorie_next"
+        style="@style/HealthifyButton"
+        android:layout_marginHorizontal="24dp"
+        android:layout_marginBottom="16dp"
+        android:text="@string/calorie_plan_next" />
+</LinearLayout>

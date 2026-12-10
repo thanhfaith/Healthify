@@ -16,6 +16,14 @@
         android:paddingEnd="28dp"
         android:paddingBottom="24dp">
 
+        <ImageView
+            android:layout_width="52dp"
+            android:layout_height="52dp"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginBottom="8dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/healthify_mark" />
+
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"

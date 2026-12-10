@@ -1,10 +1,12 @@
 package com.thanhfaith.healthify;
 
+import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
 import android.net.ConnectivityManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.CancellationSignal;
 import android.util.Patterns;
@@ -520,7 +522,7 @@ public class MainActivity extends ComponentActivity {
         journal.refresh();
         findViewById(R.id.open_camera).setOnClickListener(this::openMealAnalysis);
         findViewById(R.id.open_settings).setOnClickListener(view -> openSettings(false));
-        findViewById(R.id.set_goal).setOnClickListener(view -> openSettings(true));
+        findViewById(R.id.set_goal).setOnClickListener(view -> chooseCalorieGoal());
         findViewById(R.id.open_progress).setOnClickListener(this::openProgressMenu);
         findViewById(R.id.open_coach).setOnClickListener(view -> {
             if (hasSession(shownUid)) {
@@ -553,8 +555,13 @@ public class MainActivity extends ComponentActivity {
         }
         String uid = shownUid;
         PopupMenu menu = new PopupMenu(this, anchor);
-        menu.getMenu().add(0, R.id.progress_weekly, 0, R.string.weekly_title);
-        menu.getMenu().add(0, R.id.progress_weight, 1, R.string.weight_short_title);
+        menu.getMenu().add(0, R.id.progress_weekly, 0, R.string.weekly_title)
+                .setIcon(R.drawable.ic_health_progress);
+        menu.getMenu().add(0, R.id.progress_weight, 1, R.string.weight_short_title)
+                .setIcon(R.drawable.ic_health_weight);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            menu.setForceShowIcon(true);
+        }
         menu.setOnMenuItemClickListener(item -> {
             if (hasSession(uid)) {
                 if (item.getItemId() == R.id.progress_weekly) {
@@ -568,6 +575,28 @@ public class MainActivity extends ComponentActivity {
             return true;
         });
         menu.show();
+    }
+
+    private void chooseCalorieGoal() {
+        String uid = shownUid;
+        if (!hasSession(uid)) {
+            return;
+        }
+        journal.showDialog(new AlertDialog.Builder(this)
+                .setTitle(R.string.daily_goal_title)
+                .setItems(new String[]{getString(R.string.calorie_plan_calculator),
+                        getString(R.string.calorie_plan_manual)}, (dialog, choice) -> {
+                    if (!hasSession(uid)) {
+                        return;
+                    }
+                    if (choice == 0) {
+                        startActivity(new Intent(this, CaloriePlanActivity.class)
+                                .putExtra(CaloriePlanActivity.UID, uid));
+                    } else {
+                        openSettings(true);
+                    }
+                })
+                .setNegativeButton(R.string.cancel, null));
     }
 
     private void openSettings(boolean openGoal) {

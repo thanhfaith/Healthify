@@ -9,6 +9,7 @@ import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.HorizontalScrollView;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
@@ -190,14 +191,15 @@ final class JournalScreen {
         Goal goal = snapshot.goal;
         ((TextView) activity.findViewById(R.id.journal_goal)).setText(goal == null
                 ? activity.getString(R.string.journal_no_goal)
-                : activity.getString(R.string.journal_goal, goal.calories));
+                : activity.getString(goal.calculated ? R.string.journal_calculated_goal : R.string.journal_goal,
+                        goal.calories));
         Button setGoal = activity.findViewById(R.id.set_goal);
         setGoal.setText(goal == null ? R.string.set_goal : R.string.journal_edit_goal);
         setGoal.setEnabled(true);
         ProgressBar progress = activity.findViewById(R.id.journal_goal_progress);
         if (goal != null) {
-            long net = snapshot.total - snapshot.workouts.burned();
-            long remaining = goal.calories - net;
+            long intake = goal.intakeForGoal(snapshot.total, snapshot.workouts.burned());
+            long remaining = goal.calories - intake;
             TextView balance = activity.findViewById(R.id.journal_remaining);
             int balanceLabel = remaining < 0 ? R.string.journal_over_goal : R.string.journal_remaining;
             balance.setText(activity.getString(balanceLabel,
@@ -205,7 +207,7 @@ final class JournalScreen {
             balance.setTextColor(activity.getColor(remaining < 0 ? R.color.error : R.color.primary));
             balance.setVisibility(View.VISIBLE);
             progress.setMax(goal.calories);
-            progress.setProgress((int) Math.max(0, Math.min(net, goal.calories)));
+            progress.setProgress((int) Math.max(0, Math.min(intake, goal.calories)));
             progress.setVisibility(View.VISIBLE);
         }
 
@@ -228,6 +230,8 @@ final class JournalScreen {
     private void renderGroup(LinearLayout list, MealCategory category, List<Meal> meals, String day) {
         View group = activity.getLayoutInflater().inflate(R.layout.meal_group, list, false);
         String label = activity.getString(category.label);
+        ImageView icon = group.findViewById(R.id.meal_group_icon);
+        icon.setImageResource(category.icon);
         TextView title = group.findViewById(R.id.meal_group_title);
         title.setText(label);
         ViewCompat.setAccessibilityHeading(title, true);

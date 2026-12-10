@@ -23,6 +23,7 @@ import com.thanhfaith.healthify.JournalDatabase.Dish;
 import com.thanhfaith.healthify.JournalDatabase.JournalDao;
 import com.thanhfaith.healthify.JournalDatabase.Meal;
 import com.thanhfaith.healthify.JournalDatabase.MealTemplate;
+import com.thanhfaith.healthify.JournalDatabase.TemplateItem;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -67,16 +68,7 @@ final class MealEditor {
             LinearLayout items = content.findViewById(R.id.meal_detail_content);
             ((TextView) content.findViewById(R.id.detail_meal_total)).setText(totalLabel(meal.calories));
             for (Dish dish : dishes) {
-                View view = activity.getLayoutInflater().inflate(R.layout.meal_dish_detail, items, false);
-                TextView title = view.findViewById(R.id.detail_dish_name);
-                title.setText(dish.name);
-                ViewCompat.setAccessibilityHeading(title, true);
-                ((TextView) view.findViewById(R.id.detail_dish_portion)).setText(
-                        activity.getString(R.string.meal_details, dish.portion, dish.calories));
-                ((TextView) view.findViewById(R.id.detail_dish_nutrition)).setText(
-                        activity.getString(R.string.meal_nutrition_detail, gramsLabel(dish.carbMg),
-                                gramsLabel(dish.proteinMg), gramsLabel(dish.fatMg)));
-                items.addView(view);
+                addDishDetail(items, dish);
             }
             journal.showDialog(new AlertDialog.Builder(activity)
                     .setTitle(R.string.meal_detail_title).setView(content)
@@ -84,6 +76,19 @@ final class MealEditor {
                     .setPositiveButton(R.string.meal_save_template,
                             (dialog, which) -> nameTemplate(meal)));
         });
+    }
+
+    private void addDishDetail(LinearLayout items, Dish dish) {
+        View view = activity.getLayoutInflater().inflate(R.layout.meal_dish_detail, items, false);
+        TextView title = view.findViewById(R.id.detail_dish_name);
+        title.setText(dish.name);
+        ViewCompat.setAccessibilityHeading(title, true);
+        ((TextView) view.findViewById(R.id.detail_dish_portion)).setText(
+                activity.getString(R.string.meal_details, dish.portion, dish.calories));
+        ((TextView) view.findViewById(R.id.detail_dish_nutrition)).setText(
+                activity.getString(R.string.meal_nutrition_detail, gramsLabel(dish.carbMg),
+                        gramsLabel(dish.proteinMg), gramsLabel(dish.fatMg)));
+        items.addView(view);
     }
 
     private void nameTemplate(Meal meal) {
@@ -117,11 +122,71 @@ final class MealEditor {
                 labels[i] = templates.get(i).name;
             }
             journal.showDialog(picker.setNegativeButton(R.string.cancel, null)
-                    .setItems(labels, (dialog, selection) -> {
-                        MealTemplate template = templates.get(selection);
-                        load(source, () -> requireDishes(dao.templateDishes(uid, template.id)),
-                                dishes -> new Form(0, day, null, dishes, false).show());
-                    }));
+                    .setItems(labels, (dialog, selection) ->
+                            openTemplate(source, day, templates.get(selection))));
+        });
+    }
+
+    private void openTemplate(View source, String day, MealTemplate template) {
+        load(source, () -> dao.templateItems(uid, template.id), items -> {
+            if (items.isEmpty()) {
+                chooseTemplate(source, day);
+                return;
+            }
+            View content = activity.getLayoutInflater().inflate(R.layout.dialog_meal_detail, null);
+            LinearLayout rows = content.findViewById(R.id.meal_detail_content);
+            long calories = 0;
+            List<Dish> dishes = new ArrayList<>(items.size());
+            for (TemplateItem item : items) {
+                dishes.add(item.dish);
+                calories += item.dish.calories;
+            }
+            ((TextView) content.findViewById(R.id.detail_meal_total)).setText(totalLabel(calories));
+            AlertDialog detail = journal.showDialog(new AlertDialog.Builder(activity)
+                    .setTitle(template.name)
+                    .setView(content)
+                    .setNegativeButton(R.string.back, (dialog, which) -> chooseTemplate(source, day))
+                    .setNeutralButton(R.string.meal_template_delete, (dialog, which) ->
+                            confirmTemplateDeletion(source, day, template, null, false))
+                    .setPositiveButton(R.string.meal_template_use, (dialog, which) ->
+                            new Form(0, day, null, dishes, false).show()));
+            for (TemplateItem item : items) {
+                addDishDetail(rows, item.dish);
+                Button delete = (Button) activity.getLayoutInflater().inflate(
+                        R.layout.delete_template_dish_button, rows, false);
+                delete.setContentDescription(activity.getString(
+                        R.string.meal_template_item_delete_description, item.dish.name));
+                delete.setOnClickListener(view -> {
+                    detail.dismiss();
+                    confirmTemplateDeletion(source, day, template, item, items.size() == 1);
+                });
+                rows.addView(delete);
+            }
+        });
+    }
+
+    private void confirmTemplateDeletion(View source, String day, MealTemplate template,
+                                         TemplateItem item, boolean lastItem) {
+        String message;
+        if (item == null) {
+            message = activity.getString(R.string.meal_template_delete_confirm, template.name);
+        } else {
+            message = activity.getString(lastItem ? R.string.meal_template_last_item_delete_confirm
+                    : R.string.meal_template_item_delete_confirm, item.dish.name);
+        }
+        AlertDialog confirmation = journal.showDialog(new AlertDialog.Builder(activity)
+                .setMessage(message)
+                .setNegativeButton(R.string.cancel, (dialog, which) -> openTemplate(source, day, template))
+                .setOnCancelListener(dialog -> openTemplate(source, day, template))
+                .setPositiveButton(R.string.delete, null));
+        confirmation.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
+            if (item == null) {
+                journal.write(confirmation, () -> dao.deleteTemplate(uid, template.id),
+                        () -> chooseTemplate(source, day));
+            } else {
+                journal.write(confirmation, () -> dao.removeTemplateItem(uid, template.id, item.id),
+                        () -> openTemplate(source, day, template));
+            }
         });
     }
 

@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calorie_plan_calculator">Sử dụng máy tính</string>
+    <string name="calorie_plan_manual">Đặt thủ công</string>
+    <string name="calorie_plan_title">Máy tính calo</string>
+    <string name="calorie_step_count">Bước %1$d/%2$d</string>
+    <string name="calorie_plan_goal">Bạn muốn thay đổi cân nặng thế nào?</string>
+    <string name="calorie_plan_adult_note">Dành cho người từ 20 tuổi, áp dụng cho trường hợp không mang thai hoặc cho con bú.</string>
+    <string name="calorie_plan_loss">Giảm cân</string>
+    <string name="calorie_plan_maintain">Giữ cân</string>
+    <string name="calorie_plan_gain">Tăng cân</string>
+    <string name="calorie_plan_weight">Cân nặng hiện tại của bạn?</string>
+    <string name="calorie_plan_height">Chiều cao của bạn?</string>
+    <string name="calorie_plan_sex">Chọn hệ số tính năng lượng</string>
+    <string name="calorie_plan_sex_note">Công thức có hai bộ hệ số theo giới tính sinh học.</string>
+    <string name="calorie_plan_male">Nam</string>
+    <string name="calorie_plan_female">Nữ</string>
+    <string name="calorie_plan_age">Bạn bao nhiêu tuổi?</string>
+    <string name="calorie_plan_age_label">Tuổi</string>
+    <string name="calorie_plan_age_hint">Nhập số tuổi</string>
+    <string name="calorie_plan_activity">Bạn vận động ở mức nào?</string>
+    <string name="calorie_plan_activity_note">Dựa vào công việc và việc di chuyển thường ngày. Các buổi tập bạn ghi sẽ được tính riêng trong nhật ký.</string>
+    <string name="calorie_plan_inactive">Ít vận động · Phần lớn thời gian ngồi</string>
+    <string name="calorie_plan_low_active">Vận động nhẹ · Đi bộ hoặc tập nhẹ thường xuyên</string>
+    <string name="calorie_plan_active">Năng động · Vận động vừa hầu hết các ngày</string>
+    <string name="calorie_plan_very_active">Rất năng động · Lao động nặng hoặc tập cường độ cao thường xuyên</string>
+    <string name="calorie_plan_target">Bạn muốn đạt bao nhiêu kg?</string>
+    <string name="calorie_plan_target_label">Cân nặng mong muốn (kg)</string>
+    <string name="calorie_plan_target_required">Nhập cân nặng mong muốn để tiếp tục.</string>
+    <string name="calorie_plan_pace">Bạn muốn điều chỉnh bao nhiêu calo?</string>
+    <string name="calorie_plan_loss_gentle">Giảm nhẹ · Bớt 250 kcal/ngày</string>
+    <string name="calorie_plan_loss_moderate">Giảm vừa · Bớt 500 kcal/ngày</string>
+    <string name="calorie_plan_gain_gentle">Tăng nhẹ · Thêm 300 kcal/ngày</string>
+    <string name="calorie_plan_gain_moderate">Tăng vừa · Thêm 500 kcal/ngày</string>
+    <string name="calorie_plan_result">Mục tiêu calo đề xuất</string>
+    <string name="calorie_plan_daily_value">%1$,d kcal/ngày</string>
+    <string name="calorie_plan_maintenance">Nhu cầu giữ cân ước tính · %1$,d kcal/ngày</string>
+    <string name="calorie_plan_adjust_less">Mức điều chỉnh · Bớt %1$d kcal/ngày</string>
+    <string name="calorie_plan_adjust_more">Mức điều chỉnh · Thêm %1$d kcal/ngày</string>
+    <string name="calorie_plan_trajectory">Cân nặng hiện tại → mong muốn · %1$s → %2$s kg</string>
+    <string name="calorie_plan_result_note">Lưu ý\nCalo còn lại = mục tiêu − calo đã ăn + calo tiêu hao từ buổi tập đã ghi.\n\nMức đề xuất là ước tính theo công thức EER (DRI 2023). Hãy loại các buổi tập sẽ ghi riêng khi chọn mức vận động để tránh tính hai lần.</string>
+    <string name="calorie_plan_choose">Chọn một phương án để tiếp tục.</string>
+    <string name="calorie_plan_weight_error">Nhập cân nặng từ 25 đến 350 kg.</string>
+    <string name="calorie_plan_height_error">Nhập chiều cao từ 100 đến 250 cm.</string>
+    <string name="calorie_plan_age_error">Nhập số tuổi từ 20 đến 120.</string>
+    <string name="calorie_plan_loss_target_error">Cân nặng mong muốn phải thấp hơn cân nặng hiện tại.</string>
+    <string name="calorie_plan_gain_target_error">Cân nặng mong muốn phải cao hơn cân nặng hiện tại.</string>
+    <string name="calorie_plan_loss_bmi_error">Máy tính không đề xuất giảm cân khi BMI hiện tại hoặc BMI tại cân nặng mong muốn dưới 18,5.</string>
+    <string name="calorie_plan_low_energy_error">Mức ước tính dưới 1.200 kcal/ngày. Máy tính không đề xuất mức này. Bạn có thể tham khảo chuyên gia dinh dưỡng.</string>
+    <string name="calorie_plan_next">Tiếp tục</string>
+    <string name="calorie_plan_apply">Áp dụng mục tiêu</string>
+</resources>

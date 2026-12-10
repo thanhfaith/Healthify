@@ -45,7 +45,6 @@
     <string name="reminders_time_label">Đổi giờ %1$s, hiện là %2$s</string>
     <string name="reminders_permission_needed">Thông báo nhắc nhở đang bị chặn. Bật thông báo để nhận lời nhắc.</string>
     <string name="reminders_enable_notifications">Bật thông báo</string>
-    <string name="reminders_delivery_note">Android có thể gửi lời nhắc muộn hơn giờ đã chọn.</string>
     <string name="reminders_channel_name">Nhắc ghi nhật ký</string>
     <string name="reminder_notification_body">%1$s · Mở Healthify để ghi nhật ký hôm nay.</string>
     <string name="back">Quay lại</string>
@@ -81,6 +80,11 @@
     <string name="weight_add">Ghi cân nặng</string>
     <string name="weight_edit">Sửa lần cân</string>
     <string name="weight_value_label">Cân nặng (kg)</string>
+    <string name="weight_height_label">Chiều cao (cm)</string>
+    <string name="weight_height_hint">Có thể để trống</string>
+    <string name="weight_invalid_height">Nhập chiều cao lớn hơn 0 và không quá 300 cm, tối đa 1 chữ số thập phân.</string>
+    <string name="weight_bmi_format">BMI %1$s</string>
+    <string name="weight_height_bmi_format">%1$s cm · BMI %2$s</string>
     <string name="weight_goal_input_label">Cân nặng mục tiêu (kg)</string>
     <string name="weight_value_format">%1$s kg</string>
     <string name="weight_date">Ngày cân</string>
@@ -148,6 +152,13 @@
     <string name="meal_save_template">Lưu làm mẫu</string>
     <string name="meal_template_name">Tên bữa mẫu</string>
     <string name="meal_template_saved">Đã lưu bữa mẫu.</string>
+    <string name="meal_template_use">Dùng bữa mẫu</string>
+    <string name="meal_template_delete">Xóa bữa mẫu</string>
+    <string name="meal_template_delete_confirm">Xóa bữa mẫu “%1$s”?</string>
+    <string name="meal_template_item_delete">Xóa món</string>
+    <string name="meal_template_item_delete_description">Xóa món %1$s khỏi bữa mẫu</string>
+    <string name="meal_template_item_delete_confirm">Xóa món “%1$s” khỏi bữa mẫu?</string>
+    <string name="meal_template_last_item_delete_confirm">“%1$s” là món cuối cùng. Xóa món này sẽ xóa cả bữa mẫu. Bạn muốn tiếp tục?</string>
     <string name="meal_read_error">Không thể tải bữa ăn. Hãy thử lại.</string>
     <string name="meal_close_detail">Đóng</string>
     <string name="meal_category">Nhóm bữa</string>
@@ -215,6 +226,7 @@
         <item>T7</item>
     </string-array>
     <string name="journal_goal">Mục tiêu hằng ngày · %1$,d kcal</string>
+    <string name="journal_calculated_goal">Mục tiêu từ máy tính · %1$,d kcal</string>
     <string name="journal_no_goal">Chưa đặt mục tiêu hằng ngày</string>
     <string name="meal_details">%1$s · %2$,d kcal</string>
     <string name="journal_loading">Đang tải nhật ký…</string>
