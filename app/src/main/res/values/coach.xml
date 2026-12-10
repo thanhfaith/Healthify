@@ -1,0 +1,19 @@
+<resources>
+    <string name="coach_title">Trợ lý AI</string>
+    <string name="coach_back">Quay lại</string>
+    <string name="coach_clear">Xóa</string>
+    <string name="coach_confirm">Xóa cuộc trò chuyện trên thiết bị này?</string>
+    <string name="coach_intro">Hôm nay bạn cần gợi ý gì?</string>
+    <string name="coach_exercise">Gợi ý bài tập tại nhà cho người mới và video hướng dẫn</string>
+    <string name="coach_food">Gợi ý bữa ăn cân bằng với món Việt</string>
+    <string name="coach_plan">Giúp tôi lên lịch tập và ăn uống trong tuần</string>
+    <string name="coach_notice">Gemini nhận câu hỏi và các tin nhắn gần đây. Lời khuyên chỉ để tham khảo.</string>
+    <string name="coach_hint">Hỏi về tập luyện hoặc dinh dưỡng</string>
+    <string name="coach_send">Gửi</string>
+    <string name="coach_wait">Đang soạn câu trả lời…</string>
+    <string name="coach_error">Chưa nhận được phản hồi. Bạn có thể sửa câu hỏi rồi gửi lại.</string>
+    <string name="coach_quota">Đã đạt hạn mức AI. Hãy thử lại sau.</string>
+    <string name="coach_you">Bạn</string>
+    <string name="coach_video">▶  Xem trên YouTube</string>
+    <string name="coach_no_browser">Không tìm thấy ứng dụng mở video.</string>
+</resources>

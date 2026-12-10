@@ -522,6 +522,11 @@ public class MainActivity extends ComponentActivity {
         findViewById(R.id.open_settings).setOnClickListener(view -> openSettings(false));
         findViewById(R.id.set_goal).setOnClickListener(view -> openSettings(true));
         findViewById(R.id.open_progress).setOnClickListener(this::openProgressMenu);
+        findViewById(R.id.open_coach).setOnClickListener(view -> {
+            if (hasSession(shownUid)) {
+                startActivity(new Intent(this, CoachActivity.class).putExtra(CoachActivity.UID, shownUid));
+            }
+        });
     }
 
     private void openMealAnalysis(View anchor) {
