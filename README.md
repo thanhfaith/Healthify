@@ -1,103 +1,137 @@
-# Healthify
+# 🌿 Healthify
 
-Healthify là ứng dụng Android tiếng Việt để ghi nhật ký ăn uống, theo dõi vận động và đặt mục tiêu sức khỏe. Bạn có thể nhập bữa ăn bằng tay, dùng AI để ước tính dinh dưỡng hoặc mở Trợ lý AI để hỏi về tập luyện và ăn uống.
+## Giới thiệu
 
-## Tính năng
+Healthify là ứng dụng Android tiếng Việt giúp bạn ghi nhật ký ăn uống, theo dõi vận động và quản lý mục tiêu calo. Bạn có thể tự nhập món ăn, dùng AI để ước tính dinh dưỡng từ ảnh hoặc mô tả, rồi xem tiến trình theo ngày và theo tuần.
 
-| Mục | Bạn có thể làm gì |
+## ✨ Chức năng chính
+
+| Tính năng | Bạn có thể làm gì |
 | --- | --- |
-| **Nhật ký bữa ăn** | Ghi nhiều món trong một bữa, chỉnh khẩu phần, calo và các chất dinh dưỡng. Xem tổng calo và lịch sử theo ngày. |
-| **Bữa đã lưu** | Lưu bữa thường ăn làm mẫu, dùng lại cho ngày đang chọn hoặc xóa từng món và cả bữa mẫu. |
-| **Ước tính AI** | Chụp ảnh món ăn, chọn ảnh trong thư viện hoặc nhập mô tả. Kiểm tra và chỉnh kết quả trước khi lưu vào nhật ký. |
-| **Mục tiêu calo** | Nhập kcal/ngày trực tiếp hoặc dùng máy tính để đề xuất mục tiêu giảm, giữ hoặc tăng cân. |
-| **Vận động và tiến trình** | Ghi buổi tập, lượng nước uống, cân nặng và chiều cao. Xem BMI, biểu đồ cân nặng và tổng quan tuần. |
-| **Trợ lý AI** | Hỏi đáp bằng tiếng Việt về tập luyện và dinh dưỡng. Gemini chọn tối đa hai video phù hợp từ kho bài tập có sẵn, kèm ảnh thu nhỏ, tên kênh và ngôn ngữ. |
-| **Nhắc nhở và tài khoản** | Đặt giờ nhắc ghi nhật ký. Đăng nhập bằng email và mật khẩu, Google hoặc Facebook. |
+| Nhật ký bữa ăn | Ghi nhiều món trong một bữa, chỉnh khẩu phần, calo, carb, protein và chất béo. Xem lại nhật ký theo ngày. |
+| Bữa đã lưu | Lưu các bữa thường ăn làm mẫu, dùng lại cho ngày đang chọn hoặc xóa từng món khỏi mẫu. |
+| Ước tính món ăn bằng AI | Chụp ảnh, chọn ảnh có sẵn hoặc nhập mô tả. Xem lại và chỉnh kết quả trước khi ghi vào nhật ký. |
+| Mục tiêu calo | Đặt mức kcal/ngày thủ công hoặc dùng máy tính để ước tính mục tiêu giảm cân, giữ cân hoặc tăng cân. |
+| Theo dõi sức khỏe | Ghi buổi tập, lượng nước, cân nặng và chiều cao. Xem BMI, biểu đồ cân nặng và tổng quan tuần. |
+| Trợ lý AI | Hỏi bằng tiếng Việt về dinh dưỡng và tập luyện. Nhận tối đa hai gợi ý video phù hợp từ kho 20 bài tập, kèm ảnh thu nhỏ, tên kênh và ngôn ngữ. |
+| Tài khoản và nhắc nhở | Đăng nhập bằng email, Google hoặc Facebook. Đặt giờ nhắc ghi nhật ký trên điện thoại. |
 
-## Cách dùng mục tiêu calo
+## 🛠️ Công nghệ sử dụng
 
-Trong **Hôm nay → Sửa mục tiêu**, chọn **Đặt thủ công** hoặc **Sử dụng máy tính**. Máy tính lấy số đo gần nhất từ nhật ký nếu có và cho phép chỉnh lại trước khi tính. Khi chọn **Giảm cân** hoặc **Tăng cân**, cần nhập cân nặng mong muốn. Nhánh **Giữ cân** bỏ qua cân nặng mong muốn và mức điều chỉnh.
+| Thành phần | Công nghệ và vai trò |
+| --- | --- |
+| Ứng dụng Android | Java 17, giao diện XML, AndroidX và Gradle. |
+| Dữ liệu trên thiết bị | Room trên SQLite lưu nhật ký và mục tiêu theo tài khoản. SharedPreferences lưu lịch sử trợ lý và cấu hình nhắc nhở. |
+| Camera và ảnh | CameraX chụp ảnh món ăn. Glide tải ảnh thu nhỏ của video. |
+| Xác thực | Firebase Authentication, Android Credential Manager cho Google và Facebook Login SDK. |
+| AI | Gemini qua Firebase AI Logic cho ước tính dinh dưỡng và trợ lý. Firebase App Check dùng Play Integrity để xác minh ứng dụng khi gọi dịch vụ. |
+| Nhắc nhở | AlarmManager lên lịch và Android Notifications hiển thị thông báo. |
 
-Máy tính ước tính nhu cầu giữ cân theo công thức EER (DRI 2023), sau đó áp dụng mức điều chỉnh đã chọn. Kết quả dành cho người từ 20 tuổi, trong trường hợp không mang thai hoặc cho con bú. Mục tiêu chỉ thay đổi khi bạn bấm **Áp dụng mục tiêu**. [Nguồn công thức EER](https://www.ncbi.nlm.nih.gov/books/NBK591034/)
+## 🧩 Kiến trúc hệ thống
 
-**Calo còn lại = mục tiêu − calo đã ăn + calo tiêu hao từ buổi tập đã ghi.** Cả hai cách đặt mục tiêu dùng chung cách tính này trong **Hôm nay** và **Tổng quan tuần**. Khi dùng máy tính, chọn mức vận động dựa trên công việc và di chuyển thường ngày, bỏ qua các buổi tập sẽ ghi riêng để tránh tính hai lần.
+```mermaid
+flowchart LR
+    U["Người dùng"] --> A["Ứng dụng Healthify trên Android"]
+    A --> R[("Room / SQLite")]
+    A --> P[("SharedPreferences")]
+    A --> N["Android AlarmManager"]
+    A --> C["Kho video tích hợp"]
+    A --> F["Firebase Authentication"]
+    A --> L["Firebase AI Logic"]
+    A --> I["Firebase App Check / Play Integrity"]
+    I -.-> L
+    L --> G["Gemini Developer API"]
+    A --> Y["YouTube và máy chủ ảnh thu nhỏ"]
+```
 
-## Cài đặt dự án
+- **Giao diện và xử lý trên máy.** Các màn hình Android điều phối nhập liệu, tính BMI, tính mục tiêu calo và tổng hợp nhật ký. [Mã nguồn ứng dụng](app/src/main/java/com/thanhfaith/healthify/)
+- **Lưu trữ.** Room lưu bữa ăn, bữa mẫu, mục tiêu, buổi tập, lượng nước và số đo theo tài khoản. Nhật ký nằm trên thiết bị đã ghi và hiện chưa có đồng bộ giữa các máy. [JournalDatabase.java](app/src/main/java/com/thanhfaith/healthify/JournalDatabase.java)
+- **Gợi ý video.** App gửi danh mục bài tập cùng câu hỏi cho Gemini, đối chiếu mã video trả về với kho tích hợp, rồi tải ảnh thu nhỏ và mở video bằng liên kết YouTube công khai. Kho gồm video tiếng Việt và tiếng Anh. [WorkoutVideoCatalog.java](app/src/main/java/com/thanhfaith/healthify/WorkoutVideoCatalog.java)
 
-### Yêu cầu
+## 🔄 Luồng hoạt động chính
 
-- Android Studio với **Android SDK Platform 37** và **JDK 25** cho Gradle. Mã Java biên dịch ở mức ngôn ngữ Java 17.
-- Điện thoại hoặc máy ảo chạy **Android 7.0 (API 24)** trở lên.
-- Một dự án Firebase cho đăng nhập và các tính năng AI.
+### Ghi bữa ăn và ước tính dinh dưỡng
 
-### Build và chạy
+1. Chọn ngày và bữa ăn. Nhập món thủ công, dùng lại bữa mẫu hoặc chọn **Ước tính AI**.
+2. Với AI, chụp ảnh, chọn ảnh có sẵn hoặc nhập mô tả. Healthify gửi ảnh hoặc mô tả qua Firebase AI Logic để Gemini ước tính món, khẩu phần, calo và các chất dinh dưỡng.
+3. Chỉnh lại kết quả nếu cần rồi lưu. Healthify lưu bữa ăn vào Room và cập nhật tổng calo của ngày đã chọn.
 
-1. Clone kho mã rồi mở thư mục `Healthify` trong Android Studio.
-2. Trong Firebase Console, đăng ký ứng dụng Android với package `com.thanhfaith.healthify`.
-3. Tải `google-services.json` vào `app/google-services.json`.
-4. Bật **Authentication → Sign-in method → Email/Password**.
-5. Sync Gradle, chọn biến thể `debug` và chạy app. Để build từ PowerShell, có thể dùng các lệnh sau.
+### Đặt mục tiêu và theo dõi tiến trình
+
+1. Trong **Hôm nay → Sửa mục tiêu**, chọn **Đặt thủ công** để nhập kcal/ngày hoặc **Sử dụng máy tính** để nhận ước tính.
+2. Máy tính dùng cân nặng, chiều cao, giới tính, tuổi và mức vận động thường ngày để ước tính nhu cầu duy trì. Nhánh giảm hoặc tăng cân hỏi thêm cân nặng mong muốn và mức điều chỉnh. Nhánh giữ cân bỏ qua hai bước này.
+3. Xem kết quả rồi chọn **Áp dụng mục tiêu**. Ghi buổi tập, nước uống và số đo để theo dõi trong nhật ký, biểu đồ cân nặng và tổng quan tuần.
+
+Máy tính dùng công thức EER (DRI 2023) cho người từ 20 tuổi, trong phạm vi áp dụng cho người không mang thai hoặc cho con bú. Chọn mức vận động dựa trên công việc và di chuyển thường ngày để tránh tính trùng các buổi tập đã ghi riêng. [Nguồn công thức EER](https://www.ncbi.nlm.nih.gov/books/NBK591034/)
+
+> **Calo còn lại = Mục tiêu − calo đã ăn + calo tiêu hao từ buổi tập đã ghi.**
+
+### Hỏi Trợ lý AI
+
+1. Mở **Trợ lý AI** và hỏi về dinh dưỡng hoặc bài tập, chẳng hạn “Gợi ý bài toàn thân 15 phút với dây kháng lực cho người mới”.
+2. Gemini trả lời dựa trên câu hỏi và lịch sử trò chuyện gần đây. Khi có video phù hợp trong kho, Healthify hiển thị tối đa hai thẻ gợi ý.
+3. Chạm vào thẻ để mở YouTube. Lịch sử trò chuyện và các gợi ý được lưu trên thiết bị theo tài khoản.
+
+## 📱 Cài APK để dùng thử
+
+Mở tệp APK trên điện thoại Android 7.0 (API 24) trở lên. Nếu Android hỏi quyền cài ứng dụng từ nguồn này, cấp quyền cho ứng dụng đang mở tệp APK rồi tiếp tục cài. [Hướng dẫn cài ứng dụng Android](https://support.google.com/android/answer/9457058?hl=vi)
+
+Đăng nhập lần đầu bằng Internet. Khi phiên đăng nhập còn hiệu lực, bạn có thể ghi bữa thủ công, xem nhật ký, tính mục tiêu và ghi số đo khi mất mạng. Ước tính AI, trợ lý và YouTube cần Internet trên điện thoại. Bản dùng Firebase AI Logic hoạt động độc lập với máy tính.
+
+## ⚙️ Thiết lập cho lập trình viên
+
+### Build ứng dụng
+
+1. Clone kho mã và mở thư mục `Healthify` trong Android Studio. Dùng Android SDK Platform 37 và JDK 25 để chạy Gradle.
+2. Trong Firebase Console, đăng ký app Android với package `com.thanhfaith.healthify`, tải `google-services.json` vào thư mục `app/` và bật **Authentication → Sign-in method → Email/Password**.
+3. Đồng bộ Gradle và chạy biến thể `debug`, hoặc dùng các lệnh PowerShell sau.
 
 ```powershell
 .\gradlew.bat :app:assembleDebug
 .\gradlew.bat :app:lintDebug
 ```
 
-APK debug được tạo tại `app/build/outputs/apk/debug/app-debug.apk`. Nếu thiếu `google-services.json`, vẫn có thể build debug để xem màn hình tài khoản. Đăng nhập và AI cần dự án Firebase đã cấu hình.
+APK nằm tại `app/build/outputs/apk/debug/app-debug.apk`. Có thể build để xem màn hình tài khoản khi thiếu cấu hình Firebase. Đăng nhập và AI cần cấu hình một dự án Firebase.
 
-### Đăng nhập bằng Google
+### Đăng nhập Google và Facebook
 
-1. Chạy `.\gradlew.bat :app:signingReport`. Thêm **SHA-1** của chứng chỉ ký bản APK đang dùng trong **Firebase → Project settings → Your apps**.
-2. Bật **Google** trong **Authentication → Sign-in method**, tải lại `google-services.json` rồi thay tệp trong thư mục `app`. [Hướng dẫn Firebase](https://firebase.google.com/docs/auth/android/google-signin)
-
-### Đăng nhập bằng Facebook
-
-1. Tạo ứng dụng Facebook Login trong Meta for Developers và thêm nền tảng Android với package `com.thanhfaith.healthify`, Activity `com.thanhfaith.healthify.MainActivity` và key hash của chứng chỉ ký APK. Key hash là SHA-1 của chứng chỉ ở dạng Base64. [Hướng dẫn Meta](https://developers.facebook.com/docs/facebook-login/android/)
-2. Bật **Facebook** trong **Firebase → Authentication → Sign-in method**, nhập **App ID** và **App Secret**. Thêm redirect URI từ Firebase vào **Valid OAuth Redirect URIs** của Meta. [Hướng dẫn Firebase](https://firebase.google.com/docs/auth/android/facebook-login)
-3. Thêm hai dòng sau vào `local.properties` ở thư mục gốc, rồi sync Gradle và build lại. Nếu app Meta đang ở chế độ phát triển, dùng tài khoản có vai trò trong app Meta để kiểm thử.
+- **Google.** Chạy `.\gradlew.bat :app:signingReport`, thêm SHA-1 của chứng chỉ ký APK vào ứng dụng Android trong Firebase, bật phương thức Google và tải lại `app/google-services.json`. [Hướng dẫn Firebase](https://firebase.google.com/docs/auth/android/google-signin)
+- **Facebook.** Thêm nền tảng Android trong Meta for Developers với package `com.thanhfaith.healthify`, lớp `com.thanhfaith.healthify.MainActivity` và key hash của chứng chỉ ký. Bật Facebook trong Firebase Authentication bằng App ID và App Secret, rồi thêm redirect URI do Firebase cung cấp vào **Valid OAuth Redirect URIs** của Meta. Với app Meta đang ở chế độ phát triển, dùng tài khoản có vai trò trong app để thử. [Hướng dẫn Firebase](https://firebase.google.com/docs/auth/android/facebook-login)
+- Thêm App ID và Client Token vào `local.properties` ở thư mục gốc để build nút đăng nhập Facebook. App Secret được cấu hình trong Firebase Console.
 
 ```properties
 facebook.appId=YOUR_META_APP_ID
 facebook.clientToken=YOUR_META_CLIENT_TOKEN
 ```
 
-### Cấu hình AI trên điện thoại
+### Firebase AI Logic và App Check
 
-1. Bật **Gemini Developer API** trong **Firebase AI Logic** và hoàn tất thiết lập khóa do Firebase quản lý. [Hướng dẫn Firebase AI Logic](https://firebase.google.com/docs/ai-logic/get-started)
-2. Bật **Play Integrity API** trong cùng dự án Google Cloud. Trong **Firebase → App Check**, đăng ký ứng dụng Android với **Play Integrity** và SHA-256 của chứng chỉ ký APK. Nếu chỉ cài app ngoài Google Play, trong **Advanced settings** bỏ yêu cầu **PLAY_RECOGNIZED** và **LICENSED**, rồi chọn **Device integrity**. [Hướng dẫn Firebase App Check](https://firebase.google.com/docs/app-check/android/play-integrity-provider)
-3. Bỏ dòng `ai.useLocalFunctions` hoặc đặt `ai.useLocalFunctions=false` trong `local.properties`. Sau khi cài, các tính năng AI chạy qua Internet trên điện thoại và không cần cắm USB hay chạy một tiến trình trên máy tính.
+1. Trong Firebase AI Logic, chọn **Gemini Developer API** và hoàn tất thiết lập khóa do Firebase quản lý. Giữ khóa Gemini ngoài APK. [Hướng dẫn Firebase AI Logic](https://firebase.google.com/docs/ai-logic/get-started)
+2. Bật Play Integrity API và đăng ký app trong **Firebase → App Check** với SHA-256 của chứng chỉ ký APK. Khi chỉ phân phối APK ngoài Google Play, cấu hình theo hàng **Exclusively outside Google Play** trong bảng hướng dẫn của Firebase. [Hướng dẫn App Check](https://firebase.google.com/docs/app-check/android/play-integrity-provider)
+3. Dùng cấu hình mặc định hoặc đặt `ai.useLocalFunctions=false` trong `local.properties` để app gọi Firebase AI Logic trực tiếp. Trợ lý dùng các liên kết YouTube công khai nên không cần cấu hình YouTube Data API.
 
-`app/google-services.json`, `local.properties` và `functions/.secret.local` đã được bỏ qua trong Git. Cấu hình **App Secret** trong Firebase Console và giữ khóa Gemini ngoài APK.
-
-Kho video nằm trong `WorkoutVideoCatalog.java`. Gemini đối chiếu nội dung trò chuyện với kho, còn app tải ảnh thu nhỏ và mở video qua liên kết YouTube công khai. Tính năng dùng cấu hình Firebase AI Logic ở trên và có thể chạy với Spark trong hạn mức Gemini của dự án.
+Git bỏ qua `app/google-services.json`, `local.properties` và `functions/.secret.local`.
 
 <details>
 <summary>Thử Cloud Functions Emulator trên Windows</summary>
 
-Chế độ này chỉ dành cho luồng **Ước tính AI** ở bản debug. Cần Node.js 22, một Android Emulator đang chạy, cấu hình Firebase thật và một khóa Gemini. Đặt `ai.useLocalFunctions=true` trong `local.properties`, build lại, rồi chạy từ thư mục dự án.
+Tùy chọn này chỉ dành cho **Ước tính AI** ở bản debug. Cần Node.js 22, Android Emulator, cấu hình Firebase và khóa Gemini. Đặt `ai.useLocalFunctions=true`, build lại rồi chạy lệnh từ thư mục dự án.
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\start-local-ai.ps1
 ```
 
-Script hỏi khóa ở lần đầu và lưu vào `functions/.secret.local`. Hãy giữ terminal mở trong khi thử. Firebase Authentication và Gemini vẫn cần Internet. [Firebase Emulator Suite](https://firebase.google.com/docs/functions/local-emulator)
+Script hỏi khóa lần đầu và lưu trong `functions/.secret.local`. Giữ terminal mở trong khi thử. Firebase Authentication và Gemini vẫn cần Internet. [Hướng dẫn Firebase Emulator Suite](https://firebase.google.com/docs/functions/local-emulator)
 
 </details>
 
-## Công nghệ và dữ liệu
-
-- **Java, XML và Android Jetpack** cho giao diện và luồng sử dụng Android. **CameraX** hỗ trợ chụp ảnh món ăn.
-- **Room** lưu nhật ký, mục tiêu, số đo và các bữa mẫu trên thiết bị theo tài khoản. Lịch sử trợ lý cũng được lưu riêng trên thiết bị. Nhật ký không tự đồng bộ sang điện thoại khác.
-- **Firebase Authentication** quản lý đăng nhập. **Firebase App Check** dùng Play Integrity để xác minh yêu cầu đến Firebase AI Logic.
-- **Gemini qua Firebase AI Logic** xử lý ảnh hoặc mô tả bữa ăn khi bạn yêu cầu ước tính. Khi hỏi Trợ lý AI, app gửi câu hỏi và nội dung trò chuyện gần đây để giữ ngữ cảnh.
-
-## Kiểm tra nhanh
+## ✅ Kiểm tra nhanh
 
 | Thao tác | Kết quả mong đợi |
 | --- | --- |
-| Đăng nhập, mở lại app rồi đăng xuất | App giữ phiên khi mở lại và trở về màn hình đăng nhập sau khi đăng xuất. |
-| Ghi bữa nhiều món, lưu bữa mẫu và dùng lại | App điền sẵn các món để chỉnh trước khi lưu bữa mới. Xóa món khỏi mẫu giữ nguyên bữa đã ghi. |
-| Thử chụp ảnh, chọn ảnh và nhập mô tả | Cả ba cách trả về kết quả ước tính để xem trước khi lưu. |
-| Chọn máy tính calo rồi thử một buổi tập | Mục tiêu chỉ đổi sau khi áp dụng. Calo tiêu hao của buổi tập được tính vào số calo còn lại. |
-| Ghi 70 kg và 175 cm | App hiển thị BMI 22,9 trong biểu mẫu và trong lịch sử sau khi lưu. |
-| Hỏi Trợ lý AI về một bài tập | App hiển thị câu trả lời. Nếu có video phù hợp, app hiển thị ảnh thu nhỏ để mở video trên YouTube. |
+| Ghi bữa nhiều món, lưu làm mẫu và dùng lại | Ứng dụng điền lại các món để chỉnh trước khi lưu vào ngày đang chọn. |
+| Chụp ảnh, chọn ảnh và nhập mô tả | Cả ba cách đưa người dùng đến bước xem lại ước tính trước khi lưu. |
+| Đặt mục tiêu calo và ghi một buổi tập | Mục tiêu chỉ đổi sau khi áp dụng. Calo tiêu hao được cộng vào số calo còn lại. |
+| Ghi 70 kg và 175 cm | BMI hiển thị là 22,9. |
+| Hỏi bài toàn thân với dây kháng lực | Trợ lý trả lời và có thể gợi ý video trong kho. Thẻ video mở YouTube khi chạm. |
+| Mở lại app khi đã đăng nhập rồi tắt mạng | Vẫn xem và ghi nhật ký tại chỗ. Các luồng AI cần kết nối lại. |
