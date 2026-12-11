@@ -11,7 +11,7 @@ Healthify là ứng dụng Android tiếng Việt để ghi nhật ký ăn uốn
 | **Ước tính AI** | Chụp ảnh món ăn, chọn ảnh trong thư viện hoặc nhập mô tả. Kiểm tra và chỉnh kết quả trước khi lưu vào nhật ký. |
 | **Mục tiêu calo** | Nhập kcal/ngày trực tiếp hoặc dùng máy tính để đề xuất mục tiêu giảm, giữ hoặc tăng cân. |
 | **Vận động và tiến trình** | Ghi buổi tập, lượng nước uống, cân nặng và chiều cao. Xem BMI, biểu đồ cân nặng và tổng quan tuần. |
-| **Trợ lý AI** | Hỏi đáp bằng tiếng Việt về tập luyện và dinh dưỡng. Trợ lý có thể đề xuất video tập luyện YouTube kèm ảnh thu nhỏ. |
+| **Trợ lý AI** | Hỏi đáp bằng tiếng Việt về tập luyện và dinh dưỡng. Gemini chọn tối đa hai video phù hợp từ kho bài tập có sẵn, kèm ảnh thu nhỏ, tên kênh và ngôn ngữ. |
 | **Nhắc nhở và tài khoản** | Đặt giờ nhắc ghi nhật ký. Đăng nhập bằng email và mật khẩu, Google hoặc Facebook. |
 
 ## Cách dùng mục tiêu calo
@@ -68,6 +68,8 @@ facebook.clientToken=YOUR_META_CLIENT_TOKEN
 3. Bỏ dòng `ai.useLocalFunctions` hoặc đặt `ai.useLocalFunctions=false` trong `local.properties`. Sau khi cài, các tính năng AI chạy qua Internet trên điện thoại và không cần cắm USB hay chạy một tiến trình trên máy tính.
 
 `app/google-services.json`, `local.properties` và `functions/.secret.local` đã được bỏ qua trong Git. Cấu hình **App Secret** trong Firebase Console và giữ khóa Gemini ngoài APK.
+
+Kho video nằm trong `WorkoutVideoCatalog.java`. Gemini đối chiếu nội dung trò chuyện với kho, còn app tải ảnh thu nhỏ và mở video qua liên kết YouTube công khai. Tính năng dùng cấu hình Firebase AI Logic ở trên và có thể chạy với Spark trong hạn mức Gemini của dự án.
 
 <details>
 <summary>Thử Cloud Functions Emulator trên Windows</summary>

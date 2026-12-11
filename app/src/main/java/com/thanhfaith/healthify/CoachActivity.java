@@ -23,16 +23,8 @@ import androidx.lifecycle.ViewModelProvider;
 import com.bumptech.glide.Glide;
 import com.google.firebase.auth.FirebaseAuth;
 
-import java.util.LinkedHashSet;
-import java.util.Locale;
-import java.util.Set;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
-
 public final class CoachActivity extends ComponentActivity {
     static final String UID = "uid";
-    private static final Pattern LINKS = Pattern.compile(
-            "(?i)\\b(?:https?://)?(?:(?:www|m|music)\\.)?(?:youtube\\.com|youtu\\.be)/[^\\s<>\\[\\]()]+");
     private FirebaseAuth auth;
     private String uid;
     private CoachChat chat;
@@ -132,7 +124,7 @@ public final class CoachActivity extends ComponentActivity {
         for (int i = 0; i < chat.messages.size(); i++) {
             addMessage(chat.messages.get(i), i % 2 == 0);
         }
-        if (busy) addMessage(chat.pending, true);
+        if (busy) addMessage(CoachChat.Message.textOnly(chat.pending), true);
         scroll.post(() -> {
             View last = messages.getChildAt(messages.getChildCount() - 1);
             int y = last == null ? 0 : messages.getTop() + last.getTop();
@@ -140,7 +132,7 @@ public final class CoachActivity extends ComponentActivity {
         });
     }
 
-    private void addMessage(String text, boolean user) {
+    private void addMessage(CoachChat.Message message, boolean user) {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setBackgroundResource(R.drawable.journal_card);
@@ -155,7 +147,7 @@ public final class CoachActivity extends ComponentActivity {
         author.setTypeface(null, Typeface.BOLD);
         card.addView(author);
         TextView body = new TextView(this);
-        body.setText(text);
+        body.setText(message.text());
         body.setTextSize(16);
         body.setTextColor(getColor(R.color.ink));
         body.setLineSpacing(0, 1.15f);
@@ -163,36 +155,11 @@ public final class CoachActivity extends ComponentActivity {
         body.setTextIsSelectable(true);
         card.addView(body);
         if (!user) {
-            for (String id : videoIds(text)) addVideo(card, id);
+            for (WorkoutVideoCatalog.Video video : message.videos()) addVideo(card, video);
         }
     }
 
-    static Set<String> videoIds(String text) {
-        Set<String> ids = new LinkedHashSet<>();
-        Matcher links = LINKS.matcher(text);
-        while (links.find()) {
-            String link = links.group().replaceFirst("[.,!?;:]+$", "");
-            Uri uri = Uri.parse(link.contains("://") ? link : "https://" + link);
-            String host = uri.getHost();
-            if (host == null) continue;
-            host = host.toLowerCase(Locale.ROOT).replaceFirst("^(www|m|music)\\.", "");
-            String path = uri.getPath();
-            String id = null;
-            if ("youtu.be".equals(host)) id = uri.getLastPathSegment();
-            if ("youtube.com".equals(host)) {
-                if ("/watch".equals(path)) id = uri.getQueryParameter("v");
-                else if (path != null && path.matches("/(shorts|embed|live)/[\\w-]{11}/?")) {
-                    id = uri.getLastPathSegment();
-                }
-            }
-            if (CoachChat.FULL_BODY_VIDEO.equals(id) || CoachChat.GLUTES_VIDEO.equals(id)) {
-                ids.add(id);
-            }
-        }
-        return ids;
-    }
-
-    private void addVideo(LinearLayout card, String id) {
+    private void addVideo(LinearLayout card, WorkoutVideoCatalog.Video item) {
         LinearLayout video = new LinearLayout(this);
         video.setOrientation(LinearLayout.VERTICAL);
         video.setPadding(0, dp(12), 0, 0);
@@ -201,20 +168,34 @@ public final class CoachActivity extends ComponentActivity {
         image.setScaleType(ImageView.ScaleType.FIT_CENTER);
         image.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         video.addView(image, -1, -2);
-        Glide.with(this).load("https://i.ytimg.com/vi/" + id + "/mqdefault.jpg").into(image);
+        Glide.with(this).load(item.thumbnailUrl()).into(image);
+        TextView title = new TextView(this);
+        title.setText(item.title());
+        title.setTextColor(getColor(R.color.ink));
+        title.setTypeface(null, Typeface.BOLD);
+        title.setPadding(0, dp(8), 0, 0);
+        video.addView(title);
+
+        TextView channel = new TextView(this);
+        int language = "VI".equals(item.language()) ? R.string.coach_video_vi : R.string.coach_video_en;
+        channel.setText(getString(R.string.coach_video_metadata, item.channel(), getString(language)));
+        channel.setTextColor(getColor(R.color.muted));
+        video.addView(channel);
         TextView open = new TextView(this);
         open.setText(R.string.coach_video);
         open.setTextColor(getColor(R.color.primary));
         open.setGravity(Gravity.CENTER_VERTICAL);
         open.setMinHeight(dp(48));
         video.addView(open);
-        video.setOnClickListener(v -> {
-            try {
-                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/watch?v=" + id)));
-            } catch (ActivityNotFoundException e) {
-                Toast.makeText(this, R.string.coach_no_browser, Toast.LENGTH_SHORT).show();
-            }
-        });
+        video.setOnClickListener(v -> openYouTube(Uri.parse(item.watchUrl())));
         card.addView(video);
+    }
+
+    private void openYouTube(Uri uri) {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, uri));
+        } catch (ActivityNotFoundException e) {
+            Toast.makeText(this, R.string.coach_no_browser, Toast.LENGTH_SHORT).show();
+        }
     }
 }

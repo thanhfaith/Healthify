@@ -15,5 +15,8 @@
     <string name="coach_quota">Đã đạt hạn mức AI. Hãy thử lại sau.</string>
     <string name="coach_you">Bạn</string>
     <string name="coach_video">▶  Xem trên YouTube</string>
+    <string name="coach_video_metadata">%1$s · %2$s</string>
+    <string name="coach_video_vi">Tiếng Việt</string>
+    <string name="coach_video_en">Tiếng Anh</string>
     <string name="coach_no_browser">Không tìm thấy ứng dụng mở video.</string>
 </resources>
